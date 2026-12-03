@@ -407,6 +407,31 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
 :root[data-light] #ubDot{border-color:color-mix(in srgb,var(--bg) 85%,#fff)}
 :root[data-light] #loading,:root[data-light] #first,:root[data-light] #auth{background:color-mix(in srgb,var(--bg1) 96%,transparent)}
 :root[data-light] .frow:hover,:root[data-light] #ubMain:hover{background:rgba(0,0,0,.06)}
+
+/* owner settings dashboard */
+#ownerSettingsGrid{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.owner-group{border:1px solid var(--bd);padding:10px;border-radius:6px;background:color-mix(in srgb,var(--bg) 88%,#1e3a8a 12%)}
+.owner-group h4{font-size:12px;margin-bottom:8px;color:var(--glow);text-transform:uppercase;letter-spacing:.5px}
+.owner-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.owner-control{min-width:0;border:1px solid color-mix(in srgb,var(--bd) 65%,transparent);padding:8px;border-radius:5px;background:rgba(0,0,0,.12)}
+.owner-control label{margin:0 0 5px;font-size:10px;line-height:1.5}
+.owner-control small{display:block;opacity:.62;font-size:9px;line-height:1.4;margin-top:4px}
+.owner-control input[type=number],.owner-control input[type=text]{width:100%;min-width:0;padding:6px;background:#000;border:1px solid var(--bd);color:var(--tx);font:11px inherit}
+.owner-control input[type=range]{width:100%;accent-color:var(--glow)}
+.owner-control .owner-range-line{display:flex;align-items:center;gap:8px}
+.owner-control output{font-size:10px;min-width:44px;text-align:right}
+.owner-control .owner-check{display:flex;align-items:center;gap:7px;margin:0}
+.owner-control .owner-check input{width:15px;height:15px;accent-color:var(--glow)}
+#ownerMoneyAction{flex:1;min-width:0;background:#000;color:var(--tx);border:2px solid var(--bd);padding:7px;font:11px inherit}
+/* owner moderation console */
+.modgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0}
+.modstat{padding:10px;border:1px solid var(--bd);background:rgba(0,0,0,.3);border-radius:6px;font-size:11px}
+.modstat b{display:block;font-size:20px;color:var(--glow);font-weight:normal}
+.moditem{padding:9px;border:1px solid var(--bd);border-radius:6px;margin:7px 0;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.moditem button{margin:3px 3px 0 0}
+.modtoggle{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:11px}
+.modtoggle input{width:auto}
+#modReports,#modUsers,#modAudit{max-height:260px;overflow:auto}
 </style>
 </head>
 <body>
@@ -470,6 +495,8 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
     <button class="tab" data-tab="updates">updates</button>
     <button class="tab" data-tab="account">account</button>
     <button class="tab" data-tab="protection" id="tabProt" hidden>protection</button>
+    <button class="tab" data-tab="moderation" id="tabMod" hidden>moderation</button>
+    <button class="tab" data-tab="owner" id="tabOwner" hidden>owner</button>
   </nav><button id="closePanel" title="close (esc)">✕</button></div><div class="scont"><div class="ph"><b>settings</b></div>
 
   <section class="tc active" id="tab-music">
@@ -615,6 +642,18 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
     <button class="wide" id="dnSave">save text</button>
     <button class="wide" id="dnOff" hidden>unlock site</button>
     <div class="box"><b>lock for all</b>: nobody gets in, including you (you keep an unlock button on the black screen).<br><b>lock for others</b>: everyone else sees the black screen. you still get in, the tab is dimmed and "locked" shows next to the logo. changes hit open tabs instantly.</div>
+    <h3 style="margin-top:22px">chat protection</h3>
+    <div class="box">These controls are stored in Firebase and checked by this client. For reliable enforcement against modified clients, configure Firebase Security Rules and trusted server-side checks.</div>
+    <label>global slow mode (seconds between messages)</label><input type="text" id="prSlow" inputmode="numeric" maxlength="3" placeholder="0 = off">
+    <label>maximum message length</label><input type="text" id="prMaxLen" inputmode="numeric" maxlength="5" placeholder="2000">
+    <label class="modtoggle"><input type="checkbox" id="prNoLinks"> block links in chat</label>
+    <label class="modtoggle"><input type="checkbox" id="prNoInvites"> block invite-style links</label>
+    <label class="modtoggle"><input type="checkbox" id="prDupes"> detect repeated messages</label>
+    <label class="modtoggle"><input type="checkbox" id="prNewUsers"> restrict new accounts (requires server-side enforcement)</label>
+    <button class="wide" id="prSaveGuard">save chat protections</button>
+    <div class="box" id="prGuardStatus">loading protection settings…</div>
+    <h3 style="margin-top:22px">owner security checklist</h3>
+    <div class="box">• Require Firebase Authentication and verified identities.<br>• Lock down profiles, messages, reports, bans, timeouts, settings, and audit logs with Realtime Database Security Rules.<br>• Authorize moderation writes using the authenticated owner UID, never a public username alone.<br>• Enforce bans, timeouts, rate limits, message validation, and new-account restrictions in trusted server code or database rules.<br>• Keep secrets out of public-readable database paths and back up the database.</div>
     <details class="box"><summary>firebase rules needed (one time)</summary>
       <pre>"siteLock": {
   ".read": true,
@@ -626,6 +665,48 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
 }</pre>
       add this next to your other rules (inside "rules"). the lock must be readable before anyone logs in, but only wolf can change it.
     </details>
+  </section>
+
+  <section class="tc" id="tab-moderation">
+    <h3>owner moderation center</h3>
+    <div class="box">Signed in as <b>wolf</b>. Client-side owner checks are not a security boundary; protect these database paths with Firebase rules and trusted server authorization.</div>
+    <div class="modgrid">
+      <div class="modstat"><b id="modReportCount">—</b>open reports</div>
+      <div class="modstat"><b id="modBanCount">—</b>active bans</div>
+      <div class="modstat"><b id="modTimeoutCount">—</b>active timeouts</div>
+      <div class="modstat"><b id="modWarnCount">—</b>warnings issued</div>
+    </div>
+    <h3 style="margin-top:18px">moderate a user</h3>
+    <label>username</label><input type="text" id="modTarget" maxlength="20" placeholder="username">
+    <label>reason</label><input type="text" id="modReason" maxlength="240" placeholder="reason for action">
+    <div class="row"><button id="modWarn">warn</button><button id="modTimeout10">timeout 10m</button><button id="modTimeout60">timeout 1h</button></div>
+    <div class="row"><button id="modTimeout24">timeout 24h</button><button id="modBan">ban</button><button id="modUnban">unban</button></div>
+    <button class="wide" id="modClearTimeout">clear timeout</button>
+    <div class="box" id="modActionStatus">moderation actions are ready.</div>
+    <h3 style="margin-top:20px">submit a report</h3>
+    <label>reported username</label><input type="text" id="reportTarget" maxlength="20" placeholder="username">
+    <label>what happened?</label><textarea id="reportReason" maxlength="1000" placeholder="include the room and a brief explanation"></textarea>
+    <button class="wide" id="reportSubmit">submit report</button>
+    <h3 style="margin-top:20px">report queue</h3><div id="modReports" class="box">loading reports…</div>
+    <h3 style="margin-top:20px">active restrictions</h3><div id="modUsers" class="box">loading restrictions…</div>
+    <h3 style="margin-top:20px">moderation audit log</h3><div id="modAudit" class="box">loading audit log…</div>
+  </section>
+
+  <section class="tc" id="tab-owner">
+    <h3>🐺 owner control room</h3>
+    <div class="box">Owner tools for <b>wolf</b>. Settings are stored in Firebase under <code>ownerSettings/gameplay</code>. Client-side username checks only hide the controls; Firebase Security Rules must verify your authenticated owner UID before allowing writes.</div>
+    <h3 style="margin-top:20px">coin balance tools</h3>
+    <label>target username</label><input id="ownerMoneyTarget" type="text" maxlength="20" placeholder="username (e.g. wolf)" value="wolf">
+    <label>coin amount</label><input id="ownerMoneyAmount" type="number" min="0" step="1" value="1000">
+    <div class="row"><select id="ownerMoneyAction"><option value="add">add coins</option><option value="remove">remove coins</option><option value="set">set exact balance</option></select><button id="ownerMoneyApply">apply coin change</button></div>
+    <div class="box" id="ownerMoneyStatus">Enter a username and amount, then choose an action.</div>
+    <h3 style="margin-top:20px">owner settings</h3>
+    <div class="box">These controls are grouped by system. The economy, solo casino odds, bet limits, chat caps, daily reward and message reward options are connected to existing commands. Other feature flags are saved for the relevant modules to use as they are wired in.</div>
+    <div id="ownerSettingsGrid"></div>
+    <div class="row"><button id="ownerSaveSettings">save all owner settings</button><button id="ownerResetSettings">restore defaults</button></div>
+    <div class="box" id="ownerSettingsStatus">loading owner settings…</div>
+    <h3 style="margin-top:20px">owner notes</h3>
+    <div class="box">Coin changes require permission to write the target profile's coin field. Casino odds override applies to solo gambling commands that use the shared payout handler; it does not change player-vs-player tables. Never rely on this tab as a security boundary—enforce owner permissions, bans, economy writes, and game settings in Firebase Rules or trusted server code.</div>
   </section>
 
   <section class="tc" id="tab-updates">
@@ -702,7 +783,7 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
       <div class="prow"><span id="pUser" style="opacity:.7"></span><span id="pPro" style="opacity:.7"></span><span id="pBadges" class="prow"></span></div>
       <div id="pAct" class="act" hidden></div>
       <div id="pReq" class="box" hidden><b id="pReqN"></b> sent you a friend request.<div class="row"><button id="pAcc">accept</button><button id="pIgn">ignore</button></div></div>
-      <div class="row" id="pBtns"><button id="pDm">💬 message</button><button id="pFr">add friend</button><button id="pDots" title="more">⋯</button></div>
+      <div class="row" id="pBtns"><button id="pDm">💬 message</button><button id="pFr">add friend</button><button id="pReport">report</button><button id="pDots" title="more">⋯</button></div>
       <div id="pMenu" hidden><button id="pUnf">remove friend</button><button id="pBlk">block</button></div>
       <div class="ps"><h4>about me</h4><div id="pBio"></div></div>
       <div class="ps"><h4>member since</h4><div id="pStats"></div></div>
@@ -1390,8 +1471,9 @@ function addMessage(key, m) {
   if (loaded && !mine && !document.hasFocus()) { unread++; document.title = `(${unread}) ${baseTitle}`; setFavicon(unread); }
 }
 
-function send() {
+async function send() {
   const v = msg.value.replace(/^\s*\n/, "").replace(/\s+$/, ""); if (!v.trim()) return;
+  if (!(await moderationSendCheck(v))) return;
   const parts = splitMsg(v), o = { name: me.name, text: parts[0], ts: Date.now() }; if (replyTo) o.reply = replyTo;
   push(ref(db, room.path), o).catch(() => toast("message failed to send"));
   parts.slice(1).forEach((c, i) => push(ref(db, room.path), { name: me.name, text: c, ts: o.ts + i + 1 })); if (parts.length > 1) toast("sent as " + parts.length + " messages");
@@ -1399,6 +1481,10 @@ function send() {
   me.messageCount = (me.messageCount || 0) + 1;
   localStorage.setItem(PKEY, JSON.stringify(me));
   set(ref(db, `profiles/${me.name}/messageCount`), me.messageCount).catch(() => {});
+  const msgCoins=Math.floor(ownerSafeNumber(OWNER_CFG.messageCoinReward,0,0,1000000)*ownerSafeNumber(OWNER_CFG.economyMultiplier,1,0,10));
+  if(msgCoins>0)setCoins(me.coins+msgCoins);
+  const msgXp=OWNER_CFG.xpEnabled===false?0:Math.floor(ownerSafeNumber(OWNER_CFG.messageXp,0,0,1000)*ownerSafeNumber(OWNER_CFG.xpMultiplier,1,0,10));
+  if(msgXp>0)gain(msgXp);
   remove(ref(db, `typing/${tkey()}/${me.name}`)); tt = 0;
   msg.value = ""; $("replyX").onclick();
 }
@@ -2018,6 +2104,14 @@ async function openProfile(name) {
   const close = () => $("modal").classList.remove("active");
   $("pReq").hidden = fst !== "in"; $("pReqN").textContent = name; $("pAcc").onclick = () => { addFriend(name); close(); }; $("pIgn").onclick = () => { unfriend(name); close(); };
   $("pBtns").hidden = self; $("pMenu").hidden = true;
+  $("pReport").onclick = async () => {
+    const reason = prompt("why are you reporting @" + name + "?");
+    if (!reason || !reason.trim()) return;
+    try {
+      await push(ref(db, "moderation/reports"), { target: name, reason: reason.trim().slice(0, 1000), from: me.name, room: room?.title || "profile", status: "open", at: Date.now() });
+      toast("report submitted"); close();
+    } catch { toast("couldn't submit report · check Firebase rules", 3500); }
+  };
   $("pDm").onclick = () => { close(); panelOpen(false); goDm(name); };
   $("pFr").hidden = fst === "friend" || fst === "in"; $("pFr").textContent = fst === "out" ? "cancel request" : "add friend";
   $("pFr").onclick = () => { fst === "out" ? unfriend(name) : addFriend(name); close(); };
@@ -2245,6 +2339,7 @@ $("firstCreate").onclick = async () => {
   const n = $("firstName").value.trim().toLowerCase();
   if (!/^[a-z0-9_-]{2,20}$/.test(n)) return toast("username: 2-20 letters, numbers, _ or -", 2500);
   const p = cleanProfile({ name: n, joinDate: new Date().toISOString() });
+  p.coins=Math.min(ownerSafeNumber(OWNER_CFG.maxWallet,1e12,1,1e15),ownerSafeNumber(OWNER_CFG.welcomeCoins,1000,0,1e9));
   p.pfp = firstPic;
   try { if (!(await claim(p))) return toast("that username is taken", 2500); } catch { return toast("can't reach the database", 2500); }
   setMe(p); toast("profile created! 🎉");
@@ -2452,34 +2547,47 @@ window.__paintCoins = () => { if (me) { coinBtn.textContent = "🪙 " + fm(me.co
 window.__setCoins = n => setCoins(n);
 coinBtn.onclick = () => toast(`🪙 ${fm(me.coins)} coins · try /slots, /crash, /roulette, /scratch`, 3500);
 const setCoins = n => {
-  me.coins = Math.max(0, Number.isFinite(n) ? Math.floor(n) : 1.7e308);
+  const cap = ownerSafeNumber(OWNER_CFG.maxWallet,1e12,1,1e15);
+  me.coins = Math.min(cap,Math.max(0, Number.isFinite(n) ? Math.floor(n) : 1.7e308));
   try { localStorage.setItem(PKEY, JSON.stringify(me)); } catch {}
   set(ref(db, `profiles/${me.name}/coins`), me.coins).catch(() => {});
   window.__paintCoins();
 };
 const parseBet = s => { s = (s || "").trim().toLowerCase(); if (s === "all" || s === "allin") return me.coins; if (s === "half") return Math.floor(me.coins / 2); const m = /^(\d+(?:\.\d+)?)(k|m|b|t|qd|qn|sx|sp|oc|no|dc)?$/.exec(s); return m ? Math.floor(+m[1] * 10 ** (SM[m[2]] || 0)) : NaN; };
 const okBet = (b, usage) => {
+  if (OWNER_CFG.casinoEnabled === false) { toast("casino games are disabled by the owner",3000); return false; }
+  const min=ownerSafeNumber(OWNER_CFG.minBet,1,1,1e12),max=ownerSafeNumber(OWNER_CFG.maxBet,1e9,min,1e15);
   if (me.coins < 1) { toast("you're broke 💀 try /daily or /beg", 3000); return false; }
-  if (!(b >= 1)) { toast(usage, 4000); return false; }
+  if (!(b >= min)) { toast("minimum bet is "+fm(min)+" coins · "+usage, 4000); return false; }
+  if (b > max) { toast("maximum bet is "+fm(max)+" coins",3000); return false; }
   if (b > me.coins) { toast(`you only have 🪙 ${fm(me.coins)}`, 3000); return false; }
   return true;
 };
-const settle = (bet, mult) => { const net = Math.floor(bet * mult) - bet; setCoins(me.coins + net); if (mult >= 10) confetti(); return net; };
-const outcome = net => net > 0 ? `won **+${fm(net)}** 🤑` : net < 0 ? `lost **${fm(-net)}** 💸` : "broke even 😐";
+const settle = (bet, mult) => {
+  OWNER_LAST_OVERRIDE=!!OWNER_CFG.casinoOddsOverride;
+  if(OWNER_LAST_OVERRIDE){const win=R()*100<ownerSafeNumber(OWNER_CFG.casinoWinChance,50,0,100);mult=win?ownerSafeNumber(OWNER_CFG.casinoWinMultiplier,2,1,1000):0;}
+  else if(mult>0)mult*=ownerSafeNumber(OWNER_CFG.casinoPayoutMultiplier,1,0,5);
+  const net = Math.floor(bet * mult) - bet; setCoins(me.coins + net); if (mult >= 10 && OWNER_CFG.bigWinConfetti!==false) confetti(); return net;
+};
+const outcome = net => (OWNER_LAST_OVERRIDE?"🎛️ owner odds · ":"")+(net > 0 ? `won **+${fm(net)}** 🤑` : net < 0 ? `lost **${fm(-net)}** 💸` : "broke even 😐");
 const bal = () => ` · 🪙 ${fm(me.coins)}` + (me.coins < 1 ? " · **BUSTED** 💀" : "");
 const GAMES = {
   balance: () => { toast(`🪙 you have ${fm(me.coins)} coins`, 2500); return null; },
   daily: () => {
-    const k = "wc_daily_" + ACTIVE, left = (+localStorage.getItem(k) || 0) + 72e6 - Date.now();
+    if(OWNER_CFG.dailyEnabled===false){toast("daily rewards are disabled by the owner");return null;}
+    const k = "wc_daily_" + ACTIVE, cooldown=ownerSafeNumber(OWNER_CFG.dailyCooldownHours,20,1,720)*36e5, left = (+localStorage.getItem(k) || 0) + cooldown - Date.now();
     if (left > 0) { toast(`come back in ${Math.floor(left / 36e5)}h ${Math.ceil(left % 36e5 / 6e4)}m for your next daily`, 3000); return null; }
-    localStorage.setItem(k, Date.now()); setCoins(me.coins + 500);
-    return `🎁 ${me.name} claimed their daily **500** coins${bal()}`;
+    const amt=Math.floor(ownerSafeNumber(OWNER_CFG.dailyCoins,500,0,1e9)*ownerSafeNumber(OWNER_CFG.economyMultiplier,1,0,10));
+    localStorage.setItem(k, Date.now()); setCoins(me.coins + amt);
+    return `🎁 ${me.name} claimed their daily **${fm(amt)}** coins${bal()}`;
   },
   beg: () => {
-    const k = "wc_beg_" + ACTIVE;
+    if(OWNER_CFG.begEnabled===false){toast("begging is disabled by the owner");return null;}
+    const k = "wc_beg_" + ACTIVE, cooldown=ownerSafeNumber(OWNER_CFG.begCooldownMinutes,5,1,10080)*60000;
     if (me.coins >= 10) { toast("you're not broke enough to beg 😤"); return null; }
-    if (Date.now() - (+localStorage.getItem(k) || 0) < 3e5) { toast("nobody's feeling generous yet, wait a few minutes", 3000); return null; }
-    const amt = ["echidna", "navidson"].includes((me.name || "").trim().toLowerCase()) ? 1e6 : 100;
+    if (Date.now() - (+localStorage.getItem(k) || 0) < cooldown) { toast("nobody's feeling generous yet, wait a little longer", 3000); return null; }
+    const base = ["echidna", "navidson"].includes((me.name || "").trim().toLowerCase()) ? 1e6 : ownerSafeNumber(OWNER_CFG.begCoins,100,0,1e9);
+    const amt=Math.floor(base*ownerSafeNumber(OWNER_CFG.economyMultiplier,1,0,10));
     localStorage.setItem(k, Date.now()); setCoins(me.coins + amt);
     return `🥺 ${me.name} begged for change and got **${fm(amt)}** coins${bal()}`;
   },
@@ -2490,7 +2598,7 @@ const GAMES = {
   },
   slots: a => {
     const bet = parseBet(a); if (!okBet(bet, "usage: /slots 100 (or all, half, 5k, 2.5M, 1T)")) return null;
-    const S = [["🍒", 30], ["🍋", 25], ["🔔", 20], ["💎", 15], ["7️⃣", 10]], PAY = { "🍒": 5, "🍋": 8, "🔔": 15, "💎": 40, "7️⃣": 100 };
+    const S = [["🍒", 30], ["🍋", 25], ["🔔", 20], ["💎", 15], ["7️⃣", ownerSafeNumber(OWNER_CFG.slotsSevenWeight,10,1,100)]], PAY = { "🍒": 5, "🍋": 8, "🔔": 15, "💎": 40, "7️⃣": 100 };
     const w1 = wpick(S), r = [w1, wpick(S), wpick(S)], u = new Set(r).size, mult = u === 1 ? PAY[r[0]] : u === 2 ? .5 : 0;
     const net = settle(bet, mult);
     return `🎰 ${me.name} bet ${fm(bet)} → ${r.join(" ")} ${u === 1 ? `**x${mult}**` : ""} — ${outcome(net)}${bal()}`;
@@ -2504,7 +2612,7 @@ const GAMES = {
     const [b, t] = a.trim().split(/\s+/), bet = parseBet(b), tg = Math.round(parseFloat(String(t || "2").replace(/x$/i, "")) * 100) / 100;
     if (!okBet(bet, "usage: /crash 100 2.5 (cash out at 2.5x, up to 1000x)")) return null;
     if (!(tg >= 1.1 && tg <= 1000)) { toast("cash out target must be between 1.1x and 1000x", 3000); return null; }
-    const pt0 = Math.max(1, Math.floor(99 / (1 - R())) / 100), pt = pt0, net = settle(bet, pt >= tg ? tg : 0);
+    const crashCap=ownerSafeNumber(OWNER_CFG.crashMaxMultiplier,1000,1.1,1000),pt0 = Math.max(1, Math.floor(99 / (1 - R())) / 100), pt = Math.min(crashCap,pt0), net = settle(bet, pt >= tg ? tg : 0);
     return `🚀 ${me.name} bet ${fm(bet)}, cashing out @ **${tg.toFixed(2)}x** → rocket crashed at **${pt.toFixed(2)}x** 💥 — ${outcome(net)}${bal()}`;
   },
   roulette: a => {
@@ -2513,15 +2621,16 @@ const GAMES = {
     if (!num && !["red", "black", "green", "odd", "even"].includes(w)) { toast("pick red, black, green, odd, even or a number 0-36", 3000); return null; }
     const RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36], colOf = k => k === 0 ? "green" : RED.includes(k) ? "red" : "black";
     const wins = k => num ? +w === k : w === colOf(k) || (w === "odd" && k % 2 === 1) || (w === "even" && k > 0 && k % 2 === 0);
-    let n = ri(37);
+    const greenChance=ownerSafeNumber(OWNER_CFG.rouletteGreenChance,2.7,0,15);
+    let n = R()*100<greenChance?0:1+ri(36);
     const col = colOf(n), win = wins(n);
     const net = settle(bet, !win ? 0 : num || w === "green" ? 36 : 2);
     return `🎡 ${me.name} bet ${fm(bet)} on ${w} → ball landed on ${{ red: "🔴", black: "⚫", green: "🟢" }[col]} **${n}** — ${outcome(net)}${bal()}`;
   },
   scratch: a => {
     const bet = parseBet(a); if (!okBet(bet, "usage: /scratch 100 (match 3 to win, 🐺🐺🐺 = x500)")) return null;
-    const T = [[0, 76.52], [2, 17], [5, 5], [10, 1.2], [50, .25], [500, .03]], IC = { 2: "🍀", 5: "⭐", 10: "💎", 50: "👑", 500: "🐺" }, F = ["🍀", "⭐", "💎", "👑", "🐺", "🍒", "🍋"];
-    const m = wpick(T); let cells;
+    const T = [[0, 76.52], [2, 17], [5, 5], [10, 1.2], [50, .25]], IC = { 2: "🍀", 5: "⭐", 10: "💎", 50: "👑", 500: "🐺" }, F = ["🍀", "⭐", "💎", "👑", "🐺", "🍒", "🍋"];
+    const m = R()*100<ownerSafeNumber(OWNER_CFG.scratchJackpotChance,.03,0,5)?500:wpick(T); let cells;
     if (m) cells = [IC[m], IC[m], IC[m]]; else { do { cells = [0, 1, 2].map(() => F[ri(F.length)]); } while (new Set(cells).size === 1); }
     const net = settle(bet, m);
     return `🎟️ ${me.name} bet ${fm(bet)} on a scratch card → ${cells.join(" ")} ${m ? `**x${m}**` : ""} — ${outcome(net)}${bal()}`;
@@ -3970,6 +4079,140 @@ async function lockInit() {
 }
 $("lkBtn").onclick = lockInit;
 
+/* ---- wolf owner settings: economy, casino, progression and feature flags ---- */
+const OWNER_DEFAULTS = Object.freeze({
+  dailyEnabled:true,dailyCoins:500,dailyCooldownHours:20,welcomeCoins:1000,begEnabled:true,begCoins:100,begCooldownMinutes:5,
+  messageCoinReward:0,coinLabel:"coins",maxWallet:1000000000000,economyMultiplier:1,minBet:1,maxBet:1000000000,
+  casinoEnabled:true,casinoOddsOverride:false,casinoWinChance:50,casinoWinMultiplier:2,slotsSevenWeight:10,scratchJackpotChance:0.03,
+  rouletteGreenChance:2.7,crashMaxMultiplier:1000,casinoPayoutMultiplier:1,bigWinConfetti:true,winAnnouncement:true,
+  xpEnabled:true,messageXp:0,xpMultiplier:1,levelCap:100,questCoinMultiplier:1,streakBonusCoins:25,badgeRewards:true,dailyQuestBonus:0,
+  maintenanceMode:false,readOnlyMode:false,defaultSlowModeSec:0,maxMessageChars:2000,allowEmbeds:true,allowLinks:true,
+  allowProfileHtml:true,allowMusicUploads:true,allowPolls:true,allowServerCreation:true,allowDMs:true,maxFriends:100,maxServers:20,
+  announcementEnabled:false,announcementText:""
+});
+let OWNER_CFG={...OWNER_DEFAULTS}, OWNER_UI_READY=false, OWNER_LAST_OVERRIDE=false;
+const OWNER_SETTING_DEFS=[
+  {group:"economy",key:"dailyEnabled",label:"Daily reward enabled",type:"checkbox",hint:"Allow /daily claims."},
+  {group:"economy",key:"dailyCoins",label:"Daily reward coins",type:"number",min:0,max:1000000000,step:1},
+  {group:"economy",key:"dailyCooldownHours",label:"Daily cooldown (hours)",type:"number",min:1,max:720,step:1},
+  {group:"economy",key:"welcomeCoins",label:"New-account starting coins",type:"number",min:0,max:1000000000,step:1},
+  {group:"economy",key:"begEnabled",label:"/beg enabled",type:"checkbox"},
+  {group:"economy",key:"begCoins",label:"/beg reward coins",type:"number",min:0,max:1000000000,step:1},
+  {group:"economy",key:"begCooldownMinutes",label:"/beg cooldown (minutes)",type:"number",min:1,max:10080,step:1},
+  {group:"economy",key:"messageCoinReward",label:"Coins per chat message",type:"number",min:0,max:1000000,step:1,hint:"0 disables message rewards."},
+  {group:"economy",key:"coinLabel",label:"Currency label",type:"text",maxLength:16},
+  {group:"economy",key:"maxWallet",label:"Maximum wallet balance",type:"number",min:1,max:1000000000000000,step:1},
+  {group:"economy",key:"economyMultiplier",label:"Reward multiplier",type:"range",min:0,max:10,step:.1,suffix:"×"},
+  {group:"economy",key:"minBet",label:"Minimum casino bet",type:"number",min:1,max:1000000000000,step:1},
+  {group:"economy",key:"maxBet",label:"Maximum casino bet",type:"number",min:1,max:1000000000000000,step:1},
+
+  {group:"casino",key:"casinoEnabled",label:"Casino commands enabled",type:"checkbox"},
+  {group:"casino",key:"casinoOddsOverride",label:"Use owner win-chance override",type:"checkbox",hint:"When enabled, overrides win/loss rolls in solo payout-handler games."},
+  {group:"casino",key:"casinoWinChance",label:"Chance to win",type:"range",min:0,max:100,step:1,suffix:"%"},
+  {group:"casino",key:"casinoWinMultiplier",label:"Override win payout",type:"number",min:1,max:1000,step:.1,hint:"Multiplier used when the odds override gives a win."},
+  {group:"casino",key:"slotsSevenWeight",label:"Slots 7️⃣ symbol weight",type:"number",min:1,max:100,step:1},
+  {group:"casino",key:"scratchJackpotChance",label:"Scratch jackpot chance",type:"range",min:0,max:5,step:.01,suffix:"%"},
+  {group:"casino",key:"rouletteGreenChance",label:"Roulette green chance",type:"range",min:0,max:15,step:.1,suffix:"%"},
+  {group:"casino",key:"crashMaxMultiplier",label:"Crash max multiplier",type:"number",min:1.1,max:1000,step:.1},
+  {group:"casino",key:"casinoPayoutMultiplier",label:"Normal payout multiplier",type:"range",min:0,max:5,step:.05,suffix:"×"},
+  {group:"casino",key:"bigWinConfetti",label:"Confetti on big wins",type:"checkbox"},
+  {group:"casino",key:"winAnnouncement",label:"Show win announcement flag",type:"checkbox",hint:"Saved global option for game modules."},
+
+  {group:"progression",key:"xpEnabled",label:"XP system enabled",type:"checkbox"},
+  {group:"progression",key:"messageXp",label:"XP per message",type:"number",min:0,max:1000,step:1},
+  {group:"progression",key:"xpMultiplier",label:"XP multiplier",type:"range",min:0,max:10,step:.1,suffix:"×"},
+  {group:"progression",key:"levelCap",label:"Level cap",type:"number",min:1,max:10000,step:1},
+  {group:"progression",key:"questCoinMultiplier",label:"Quest coin multiplier",type:"range",min:0,max:10,step:.1,suffix:"×"},
+  {group:"progression",key:"streakBonusCoins",label:"Daily streak bonus coins",type:"number",min:0,max:1000000,step:1},
+  {group:"progression",key:"badgeRewards",label:"Badge rewards enabled",type:"checkbox"},
+  {group:"progression",key:"dailyQuestBonus",label:"Daily quest bonus coins",type:"number",min:0,max:1000000,step:1},
+
+  {group:"chat and community",key:"maintenanceMode",label:"Maintenance mode",type:"checkbox",hint:"Blocks sending for everyone except wolf."},
+  {group:"chat and community",key:"readOnlyMode",label:"Read-only chat mode",type:"checkbox",hint:"Blocks messages from everyone except wolf."},
+  {group:"chat and community",key:"defaultSlowModeSec",label:"Default slow mode (seconds)",type:"number",min:0,max:600,step:1},
+  {group:"chat and community",key:"maxMessageChars",label:"Maximum message length",type:"number",min:100,max:10000,step:1},
+  {group:"chat and community",key:"allowEmbeds",label:"Allow embeds",type:"checkbox"},
+  {group:"chat and community",key:"allowLinks",label:"Allow chat links",type:"checkbox"},
+  {group:"chat and community",key:"allowProfileHtml",label:"Allow profile HTML",type:"checkbox"},
+  {group:"chat and community",key:"allowMusicUploads",label:"Allow music uploads",type:"checkbox"},
+  {group:"chat and community",key:"allowPolls",label:"Allow polls",type:"checkbox"},
+  {group:"chat and community",key:"allowServerCreation",label:"Allow server creation",type:"checkbox"},
+  {group:"chat and community",key:"allowDMs",label:"Allow direct messages",type:"checkbox"},
+  {group:"chat and community",key:"maxFriends",label:"Friend limit",type:"number",min:0,max:10000,step:1},
+  {group:"chat and community",key:"maxServers",label:"Server limit",type:"number",min:0,max:1000,step:1},
+  {group:"announcements",key:"announcementEnabled",label:"Announcement banner enabled",type:"checkbox"},
+  {group:"announcements",key:"announcementText",label:"Announcement banner text",type:"text",maxLength:240}
+];
+function ownerSafeNumber(value,def,min,max){const n=Number(value);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):def;}
+function paintOwnerSettings(){
+  const root=$("ownerSettingsGrid");if(!root)return;
+  OWNER_SETTING_DEFS.forEach(d=>{const el=$("owner-setting-"+d.key);if(!el)return;const v=OWNER_CFG[d.key]??OWNER_DEFAULTS[d.key];if(d.type==="checkbox")el.checked=!!v;else el.value=String(v);const out=$("owner-output-"+d.key);if(out)out.textContent=String(v)+(d.suffix||"");});
+  const st=$("ownerSettingsStatus");if(st)st.textContent="owner settings loaded · "+OWNER_SETTING_DEFS.length+" controls · last sync "+new Date().toLocaleTimeString();
+}
+function buildOwnerSettingsUI(){
+  const root=$("ownerSettingsGrid");if(!root||root.dataset.built)return;root.dataset.built="1";
+  const groups=new Map();
+  OWNER_SETTING_DEFS.forEach(d=>{
+    if(!groups.has(d.group)){const box=document.createElement("div");box.className="owner-group";const h=document.createElement("h4");h.textContent=d.group;const grid=document.createElement("div");grid.className="owner-grid";box.append(h,grid);root.append(box);groups.set(d.group,grid);}
+    const card=document.createElement("div");card.className="owner-control";const label=document.createElement("label");label.textContent=d.label;let input;
+    if(d.type==="checkbox"){input=document.createElement("input");input.type="checkbox";label.className="owner-check";label.append(input);}
+    else {input=document.createElement("input");input.type=d.type; if(d.min!==undefined)input.min=d.min;if(d.max!==undefined)input.max=d.max;if(d.step!==undefined)input.step=d.step;if(d.maxLength)input.maxLength=d.maxLength; if(d.type==="text")input.placeholder=d.label; if(d.type==="range"){const line=document.createElement("div");line.className="owner-range-line";line.append(input);const out=document.createElement("output");out.id="owner-output-"+d.key;line.append(out);card.append(label,line);input.addEventListener("input",()=>{out.textContent=input.value+(d.suffix||"");});}
+      else card.append(label,input);
+    }
+    input.id="owner-setting-"+d.key;
+    if(d.type==="checkbox")card.append(label);
+    if(d.hint){const small=document.createElement("small");small.textContent=d.hint;card.append(small);}
+    groups.get(d.group).append(card);
+  });
+}
+function readOwnerSettingsForm(){
+  const out={};OWNER_SETTING_DEFS.forEach(d=>{const el=$("owner-setting-"+d.key);if(!el)return;let v=d.type==="checkbox"?el.checked:el.value;if(d.type==="number"||d.type==="range")v=ownerSafeNumber(v,OWNER_DEFAULTS[d.key],d.min??0,d.max??1e15);if(d.type==="text")v=String(v).slice(0,d.maxLength||240);out[d.key]=v;});
+  out.updatedAt=Date.now();out.updatedBy=OWNER;return out;
+}
+async function ownerMoneyAction(){
+  if(!isOwner())return toast("owner only");
+  const target=$("ownerMoneyTarget").value.trim().toLowerCase(),amount=Number($("ownerMoneyAmount").value),action=$("ownerMoneyAction").value;
+  if(!/^[a-z0-9_-]{2,20}$/.test(target))return toast("enter a valid username");
+  if(!Number.isSafeInteger(amount)||amount<0||amount>1e15)return toast("enter a whole coin amount from 0 to 1 quadrillion");
+  if(action!=="set"&&amount<1)return toast("enter an amount above zero");
+  const status=$("ownerMoneyStatus");status.textContent="checking profile…";
+  try{
+    const profile=await get(ref(db,"profiles/"+target));if(!profile.exists())throw new Error("that username does not exist");
+    const max=ownerSafeNumber(OWNER_CFG.maxWallet,1e12,1,1e15),coinRef=ref(db,"profiles/"+target+"/coins");
+    const tx=await runTransaction(coinRef,current=>{
+      const old=Number.isFinite(Number(current))?Math.max(0,Math.floor(Number(current))):0;
+      const next=action==="set"?amount:action==="add"?old+amount:Math.max(0,old-amount);
+      return Math.min(max,next);
+    });
+    if(!tx.committed)throw new Error("coin change was not committed");
+    const balance=Number(tx.snapshot.val())||0;
+    if(target===me.name){me.coins=balance;localStorage.setItem(PKEY,JSON.stringify(me));window.__paintCoins?.();}
+    status.textContent="@"+target+" balance updated · "+balance.toLocaleString()+" "+(OWNER_CFG.coinLabel||"coins");
+    try{await push(ref(db,"ownerSettings/audit"),{action:"coins-"+action,target,amount,balance,by:OWNER,at:Date.now()});}catch{}
+    toast("coin balance updated ✅");
+  }catch(e){status.textContent="couldn't change coins: "+(e.message||"check Firebase rules");toast("coin change failed · check profile write rules",3500);}
+}
+function initOwnerSettings(){
+  if(!isOwner()||OWNER_UI_READY)return;OWNER_UI_READY=true;buildOwnerSettingsUI();
+  onValue(ref(db,"ownerSettings/gameplay"),snap=>{OWNER_CFG={...OWNER_DEFAULTS,...(snap.val()||{})};paintOwnerSettings();},()=>{const st=$("ownerSettingsStatus");if(st)st.textContent="couldn't load owner settings · using defaults";});
+  $("ownerSaveSettings").onclick=async()=>{
+    if(!isOwner())return toast("owner only");
+    const cfg=readOwnerSettingsForm();
+    if(cfg.minBet>cfg.maxBet)return toast("minimum bet can't exceed maximum bet");
+    try{await set(ref(db,"ownerSettings/gameplay"),cfg);OWNER_CFG={...OWNER_DEFAULTS,...cfg};paintOwnerSettings();toast("owner settings saved ✅");}
+    catch(e){toast("couldn't save owner settings · check Firebase Rules",4000);}
+  };
+  $("ownerResetSettings").onclick=async()=>{
+    if(!isOwner())return toast("owner only");
+    if(!confirm("Restore every owner setting to its default?"))return;
+    try{await set(ref(db,"ownerSettings/gameplay"),{...OWNER_DEFAULTS,updatedAt:Date.now(),updatedBy:OWNER});OWNER_CFG={...OWNER_DEFAULTS};paintOwnerSettings();toast("owner settings reset");}
+    catch{toast("couldn't reset settings · check Firebase Rules",4000);}
+  };
+  $("ownerMoneyApply").onclick=ownerMoneyAction;paintOwnerSettings();
+}
+/* All signed-in clients read the public gameplay configuration. Firebase Rules must restrict writes to the owner's authenticated UID. */
+onValue(ref(db,"ownerSettings/gameplay"),snap=>{OWNER_CFG={...OWNER_DEFAULTS,...(snap.val()||{})};},()=>{});
+
 /* ---- wolf only: first-time prompt + settings > protection ---- */
 function maybePrompt() {
   if (!L.unlocked || !L.loaded || typeof me === "undefined" || !me || me.name !== OWNER) return;
@@ -3978,7 +4221,7 @@ function maybePrompt() {
   try { if (sessionStorage.getItem("wc_lock_dismiss")) return; } catch {}
   L.prompted = true; setTimeout(() => showLock("setA", { cancel: true, note: "only you see this. everyone will need it to enter." }), 1200);
 }
-function lockOwner() { dnApply(); const o = !!me && me.name === OWNER; $("tabProt").hidden = !o; if (o) { paintProt(); maybePrompt(); } }
+function lockOwner() { dnApply(); const o = !!me && me.name === OWNER; $("tabProt").hidden = !o; $("tabMod").hidden = !o; $("tabOwner").hidden = !o; if (o) { paintProt(); maybePrompt(); initOwnerConsole(); initOwnerSettings(); } }
 function paintProt() {
   const c = L.cfg, on = !!(c && c.hash && !c.off); let t;
   if (L.rules) t = "⚠️ can't reach the lock settings. add the siteLock rule below in firebase.";
@@ -4000,6 +4243,128 @@ $("prReset").onclick = async () => {
   if (!confirm("reset the lock? this removes it completely (everyone can enter) and you'll pick a brand new pattern.")) return;
   try { await remove(ref(db, "siteLock")); L.cfg = null; try { localStorage.removeItem(AK); } catch {} paintProt(); toast("lock reset"); panelOpen(false); setTimeout(() => showLock("setA", { cancel: true, note: "pick a new pattern" }), 280); } catch (e) { lkErr(e); }
 };
+
+/* wolf owner console: moderation, reports, audit log and chat protections.
+   Browser-side owner checks are convenience only; secure Firebase rules/server code are required. */
+const MOD = { cfg:{slowSeconds:0,maxLength:2000,noLinks:false,noInvites:false,dupes:true,newUsers:false},
+  reports:{},bans:{},timeouts:{},warnings:{},ready:false,lastSent:0,lastText:"" };
+const modOwner = () => !!me && me.name === OWNER;
+const modRef = path => ref(db,"moderation/"+path);
+const modText = (id,v) => { const e=$(id); if(e)e.textContent=String(v??""); };
+const modReason = () => ($("modReason").value||"").trim().slice(0,240)||"no reason supplied";
+function modLog(action,target,reason,extra={}) {
+  if(!modOwner()) return Promise.reject(new Error("owner only"));
+  return push(modRef("audit"),{action,target,reason,by:OWNER,at:Date.now(),...extra});
+}
+async function modAction(action,minutes=0) {
+  if(!modOwner()) return;
+  const target=$("modTarget").value.trim().toLowerCase(), reason=modReason();
+  if(!/^[a-z0-9_-]{2,20}$/.test(target)) return toast("enter a valid username");
+  if(target===OWNER) return toast("the owner account cannot be moderated here");
+  try {
+    const profile=await get(ref(db,"profiles/"+target));
+    if(!profile.exists() && action!=="unban" && action!=="clear-timeout") throw new Error("user not found");
+    const now=Date.now(), up={};
+    if(action==="warn") { const k=push(modRef("warnings/"+target)).key; up["moderation/warnings/"+target+"/"+k]={reason,by:OWNER,at:now}; }
+    if(action==="timeout") up["moderation/timeouts/"+target]={until:now+minutes*60000,minutes,reason,by:OWNER,at:now};
+    if(action==="ban") {
+      if(!confirm("Ban @"+target+"? Access denial must also be enforced by Firebase rules or trusted server code.")) return;
+      up["moderation/bans/"+target]={reason,by:OWNER,at:now};
+    }
+    if(action==="unban") up["moderation/bans/"+target]=null;
+    if(action==="clear-timeout") up["moderation/timeouts/"+target]=null;
+    await update(ref(db),up); await modLog(action,target,reason,action==="timeout"?{minutes}:{});
+    modText("modActionStatus",action+" applied to @"+target+"."); toast(action+" saved");
+  } catch(e) { modText("modActionStatus","couldn't apply action: "+(e.message||"check Firebase rules")); toast("moderation action failed · check Firebase rules",3500); }
+}
+function renderModReports() {
+  const root=$("modReports"); if(!root)return;
+  const rows=Object.entries(MOD.reports||{}).sort((a,b)=>(b[1]?.at||0)-(a[1]?.at||0));
+  modText("modReportCount",rows.filter(([,r])=>r&&r.status!=="closed").length); root.replaceChildren();
+  if(!rows.length){root.textContent="no reports yet.";return;}
+  rows.forEach(([id,r])=>{
+    const d=document.createElement("div");d.className="moditem";
+    const title=document.createElement("b");title.textContent="@"+(r.target||"unknown")+" · "+(r.status||"open");
+    const body=document.createElement("div");body.textContent=(r.reason||"")+" · reported by @"+(r.from||"unknown")+" · "+(r.room||"unknown room")+" · "+(r.at?new Date(r.at).toLocaleString():"");
+    const close=document.createElement("button");close.textContent="close report";close.onclick=async()=>{
+      try{await update(modRef("reports/"+id),{status:"closed",closedBy:OWNER,closedAt:Date.now()});await modLog("close-report",r.target||"","report closed",{reportId:id});}
+      catch{toast("couldn't update report");}
+    };
+    const pick=document.createElement("button");pick.textContent="moderate user";pick.onclick=()=>{$("modTarget").value=r.target||"";$("modReason").value="reported: "+(r.reason||"").slice(0,180);$("modTarget").focus();};
+    d.append(title,body,close,pick);root.append(d);
+  });
+}
+function renderModRestrictions() {
+  const root=$("modUsers");if(!root)return;
+  const bans=Object.entries(MOD.bans||{}),tos=Object.entries(MOD.timeouts||{}).filter(([,v])=>v&&v.until>Date.now());
+  const warns=Object.values(MOD.warnings||{}).reduce((n,v)=>n+Object.keys(v||{}).length,0);
+  modText("modBanCount",bans.length);modText("modTimeoutCount",tos.length);modText("modWarnCount",warns);
+  root.replaceChildren();
+  if(!bans.length&&!tos.length){root.textContent="no active bans or timeouts.";return;}
+  bans.forEach(([u,v])=>{const d=document.createElement("div");d.className="moditem";d.textContent="BAN · @"+u+" · "+(v?.reason||"no reason");root.append(d);});
+  tos.forEach(([u,v])=>{const d=document.createElement("div");d.className="moditem";d.textContent="TIMEOUT · @"+u+" · "+Math.max(0,Math.ceil((v.until-Date.now())/60000))+"m left · "+(v.reason||"no reason");root.append(d);});
+}
+function renderModAudit(data) {
+  const root=$("modAudit");if(!root)return;root.replaceChildren();
+  const rows=Object.entries(data||{}).sort((a,b)=>(b[1]?.at||0)-(a[1]?.at||0)).slice(0,60);
+  if(!rows.length){root.textContent="no moderation actions logged yet.";return;}
+  rows.forEach(([,v])=>{const d=document.createElement("div");d.className="moditem";d.textContent=[v.action,"@"+(v.target||"—"),"by @"+(v.by||"—"),v.reason,v.at?new Date(v.at).toLocaleString():""].filter(Boolean).join(" · ");root.append(d);});
+}
+function paintGuardSettings() {
+  $("prSlow").value=MOD.cfg.slowSeconds??0;$("prMaxLen").value=MOD.cfg.maxLength??2000;
+  $("prNoLinks").checked=!!MOD.cfg.noLinks;$("prNoInvites").checked=!!MOD.cfg.noInvites;
+  $("prDupes").checked=MOD.cfg.dupes!==false;$("prNewUsers").checked=!!MOD.cfg.newUsers;
+  modText("prGuardStatus","chat protections loaded · slow mode "+(MOD.cfg.slowSeconds||0)+"s · max "+(MOD.cfg.maxLength||2000)+" chars");
+}
+function initOwnerConsole() {
+  if(!modOwner()||MOD.ready)return;MOD.ready=true;
+  const watch=(path,key,cb)=>onValue(modRef(path),snap=>{MOD[key]=snap.val()||{};cb?.();},()=>{});
+  watch("settings","cfg",()=>{MOD.cfg={slowSeconds:0,maxLength:2000,noLinks:false,noInvites:false,dupes:true,newUsers:false,...(MOD.cfg||{})};paintGuardSettings();});
+  watch("reports","reports",renderModReports);watch("bans","bans",renderModRestrictions);
+  watch("timeouts","timeouts",renderModRestrictions);watch("warnings","warnings",renderModRestrictions);
+  onValue(modRef("audit"),s=>renderModAudit(s.val()||{}),()=>{});
+  $("prSaveGuard").onclick=async()=>{
+    const cfg={slowSeconds:Math.max(0,Math.min(120,parseInt($("prSlow").value,10)||0)),
+      maxLength:Math.max(100,Math.min(10000,parseInt($("prMaxLen").value,10)||2000)),
+      noLinks:$("prNoLinks").checked,noInvites:$("prNoInvites").checked,dupes:$("prDupes").checked,
+      newUsers:$("prNewUsers").checked,updatedAt:Date.now(),by:OWNER};
+    try{await set(modRef("settings"),cfg);MOD.cfg=cfg;paintGuardSettings();await modLog("update-chat-protections","all","updated global chat protections");toast("chat protections saved");}
+    catch{toast("couldn't save protections · check Firebase rules",4000);}
+  };
+  $("modWarn").onclick=()=>modAction("warn");$("modTimeout10").onclick=()=>modAction("timeout",10);
+  $("modTimeout60").onclick=()=>modAction("timeout",60);$("modTimeout24").onclick=()=>modAction("timeout",1440);
+  $("modBan").onclick=()=>modAction("ban");$("modUnban").onclick=()=>modAction("unban");
+  $("modClearTimeout").onclick=()=>modAction("clear-timeout");
+  $("reportSubmit").onclick=async()=>{
+    const target=$("reportTarget").value.trim().toLowerCase(),reason=$("reportReason").value.trim();
+    if(!/^[a-z0-9_-]{2,20}$/.test(target)||!reason)return toast("enter a valid username and report reason");
+    if(target===me.name)return toast("you can't report yourself");
+    try{await push(modRef("reports"),{target,reason:reason.slice(0,1000),from:me.name,room:room?.title||"unknown",status:"open",at:Date.now()});$("reportReason").value="";toast("report submitted");}
+    catch{toast("couldn't submit report · check Firebase rules",3500);}
+  };
+  paintGuardSettings();
+}
+async function moderationSendCheck(text) {
+  try {
+    if((OWNER_CFG.maintenanceMode||OWNER_CFG.readOnlyMode)&&me.name!==OWNER){toast(OWNER_CFG.maintenanceMode?"wolfchat is in maintenance mode":"chat is read-only",3500);return false;}
+    const [banSnap,timeoutSnap,settingsSnap]=await Promise.all([
+      get(modRef("bans/"+me.name)),get(modRef("timeouts/"+me.name)),get(modRef("settings"))
+    ]);
+    if(banSnap.exists()){toast("your account is banned: "+(banSnap.val()?.reason||"no reason supplied"),4500);return false;}
+    const timeout=timeoutSnap.val();
+    if(timeout?.until>Date.now()){toast("you are timed out for "+Math.ceil((timeout.until-Date.now())/60000)+" more minute(s)");return false;}
+    MOD.cfg={...MOD.cfg,...(settingsSnap.val()||{})};const clean=text.trim();
+    const maxLen=Math.min(MOD.cfg.maxLength,ownerSafeNumber(OWNER_CFG.maxMessageChars,2000,100,10000));
+    if(clean.length>maxLen){toast("message is too long (max "+maxLen+" characters)");return false;}
+    if((MOD.cfg.noLinks||OWNER_CFG.allowLinks===false)&&/https?:\/\/|www\./i.test(clean)){toast("links are disabled in chat");return false;}
+    if(MOD.cfg.noInvites&&/(discord\.gg|discord\.com\/invite|invite\.gg)/i.test(clean)){toast("invite links are disabled");return false;}
+    if(MOD.cfg.dupes!==false&&clean===MOD.lastText&&Date.now()-MOD.lastSent<15000){toast("duplicate message blocked");return false;}
+    const wait=Math.max(0,Number(MOD.cfg.slowSeconds)||0,Number(OWNER_CFG.defaultSlowModeSec)||0)*1000;
+    if(wait&&Date.now()-MOD.lastSent<wait){toast("slow mode · wait "+Math.ceil((wait-(Date.now()-MOD.lastSent))/1000)+"s");return false;}
+    MOD.lastText=clean;MOD.lastSent=Date.now();return true;
+  }catch{toast("couldn't verify chat permissions · message not sent",3500);return false;}
+}
+
 lockInit();
 
 onAuthStateChanged(auth, gate);
