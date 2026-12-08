@@ -178,6 +178,13 @@ code{background:rgba(0,0,0,.45);padding:1px 5px;border-radius:3px}.mdq{border-le
 .sh::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(0,0,0,.8))}
 .sh>*{position:relative}.sh img{width:28px;height:28px;border-radius:8px;object-fit:cover}
 .sh b{font-size:11px;text-shadow:0 1px 3px #000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh b{flex:1;min-width:0}
+.sh.min{height:auto;padding:5px 8px;align-items:center;margin:6px 0 2px;background:none;border:2px solid var(--bd);border-radius:10px}
+.sh.min::before{display:none}.sh.min img{width:18px;height:18px;border-radius:5px}.sh.min b{text-shadow:none;font-size:10px}
+.sh.cur{box-shadow:0 0 0 2px var(--glow)}
+.shx{display:flex;align-items:center;gap:2px;margin-left:auto;align-self:flex-start;font-size:11px;opacity:.85}.sh.min .shx{align-self:center}
+.shx .shi{background:none;border:none;padding:0 3px;min-width:0;font-size:12px;color:inherit;cursor:pointer;text-shadow:0 1px 3px #000}.sh.min .shx .shi{text-shadow:none}
+.rm.ch{animation:slideUp .2s both}
 #srv,#fr,#spot{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;justify-content:center;align-items:center;opacity:0;pointer-events:none;transition:opacity .25s;z-index:250}#srv.active,#fr.active,#spot.active{opacity:1;pointer-events:all}
 #srvBox{width:min(380px,92vw);max-height:90vh;overflow-y:auto;padding:0}
 #srvBanner{height:110px;background:linear-gradient(135deg,var(--bd),var(--ac)) center/cover}
@@ -432,196 +439,6 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
 .modtoggle{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:11px}
 .modtoggle input{width:auto}
 #modReports,#modUsers,#modAudit{max-height:260px;overflow:auto}
-/* ===== wolfchat: cleaner profile cards =====
-   paste this at the very END of your <style> block (right before </style>).
-   no html or js changes needed. it uses each profile's own colors:
-   --pc (border color), --pb (card background), --ptx (text color) */
-
-/* shared tokens */
-#pWrap,#mini{
-  --panel:color-mix(in srgb,var(--ptx,#c7d2fe) 7%,transparent);
-  --panel2:color-mix(in srgb,var(--ptx,#c7d2fe) 13%,transparent);
-  --hair:color-mix(in srgb,var(--ptx,#c7d2fe) 14%,transparent);
-}
-
-/* ---------- full profile ---------- */
-#modal{background:rgba(2,6,23,.72);backdrop-filter:blur(6px)}
-#pWrap{
-  gap:18px;padding:22px;border-radius:26px;
-  border:1px solid color-mix(in srgb,var(--pc,#1e3a8a) 55%,transparent);
-  box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 40px color-mix(in srgb,var(--pc,#1e3a8a) 22%,transparent);
-}
-#pWrap.listening{box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 60px color-mix(in srgb,var(--pc,#1e3a8a) 55%,transparent)}
-#pBack{opacity:.32;filter:blur(40px) saturate(1.3)}
-
-#pClose{
-  top:20px;right:20px;border-radius:50%;
-  background:rgba(0,0,0,.5);backdrop-filter:blur(8px);
-  border:1px solid rgba(255,255,255,.15);color:#fff
-}
-#pClose:hover{background:rgba(0,0,0,.75)}
-
-/* left card */
-#card{
-  flex:0 0 360px;min-height:0;max-height:calc(90vh - 44px);
-  border-radius:20px;background:var(--cardc);backdrop-filter:none;
-  border:1px solid var(--hair);box-shadow:0 8px 30px rgba(0,0,0,.35);
-  overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hair) transparent
-}
-#pBanner{
-  position:relative;height:124px;animation:none;
-  background:linear-gradient(135deg,var(--pc,#1e3a8a),color-mix(in srgb,var(--pc,#1e3a8a) 35%,var(--pb,#111827))) center/cover
-}
-#pBanner::after{content:"";position:absolute;inset:auto 0 0 0;height:60%;background:linear-gradient(transparent,var(--cardc))}
-
-#pAvatar{
-  width:96px;height:96px;margin:-52px 0 0 20px;
-  border:5px solid var(--cardc);box-shadow:0 4px 16px rgba(0,0,0,.4)
-}
-#pDecor{left:10px;top:-9px;width:116px;height:116px}
-#pDot{left:92px;top:70px;width:24px;height:24px;border:4px solid var(--cardc)}
-#pStatus{
-  left:128px;top:-34px;max-width:calc(100% - 148px);
-  padding:7px 12px;border-radius:16px;font-size:11px;line-height:1.4;
-  background:rgba(0,0,0,.45);backdrop-filter:blur(10px);color:#fff
-}
-
-.pc{padding:6px 20px 20px}
-#pDisplay{font-size:22px!important;font-weight:700;line-height:1.25;letter-spacing:.2px;margin-top:2px}
-.prow{gap:8px;margin-top:4px}
-#pUser,#pPro{opacity:.65!important;font-size:12px}
-.bdg{
-  background:var(--panel);border:1px solid var(--hair);
-  border-radius:999px;padding:3px 9px;font-size:10px
-}
-
-#pAct,#mAct{
-  margin-top:12px;padding:10px 12px;border-radius:12px;
-  background:var(--panel);border:1px solid var(--hair)
-}
-#pReq{
-  margin-top:12px;padding:12px;border-radius:12px;
-  background:var(--panel);border:1px solid var(--hair)
-}
-
-/* action buttons */
-#pBtns{display:flex;gap:8px;margin-top:16px}
-#pBtns button{
-  border-radius:10px;padding:10px 12px;font-size:11px;
-  background:var(--panel);border:1px solid var(--hair);box-shadow:none
-}
-#pBtns button:hover{background:var(--panel2);transform:translateY(-1px)}
-#pBtns #pDm{
-  background:color-mix(in srgb,var(--pc,#1e3a8a) 85%,#000);
-  border-color:transparent;color:#fff
-}
-#pBtns #pDm:hover{filter:brightness(1.15)}
-#pMenu{
-  margin-top:8px;padding:6px;border-radius:12px;gap:2px;
-  background:var(--panel);border:1px solid var(--hair)
-}
-#pMenu button{border:none;background:none;text-align:left;border-radius:8px}
-#pMenu button:hover{background:var(--panel2)}
-
-/* info sections as soft panels */
-.pc .ps{
-  margin-top:10px;padding:12px 14px;border-radius:14px;
-  background:var(--panel);border:1px solid var(--hair);
-  animation:slideUp .35s both
-}
-.pc .ps:nth-of-type(2){animation-delay:.04s}
-.pc .ps:nth-of-type(3){animation-delay:.08s}
-.pc .ps:nth-of-type(n+4){animation-delay:.12s}
-.ps h4{
-  font-size:9px;letter-spacing:.14em;text-transform:uppercase;
-  opacity:.6;margin-bottom:7px;font-weight:700
-}
-#pBio{max-height:200px;line-height:1.65;font-size:12px}
-#pStats,#pMore{font-size:12px;line-height:1.8}
-#pNote{
-  min-height:52px;padding:8px 10px;border-radius:10px;
-  background:transparent;border:1px dashed var(--hair);font-style:normal;font-size:11px
-}
-#pNote:focus{border-style:solid;border-color:var(--pc,#1e3a8a)}
-
-/* right panel: tabs + content */
-#pr{
-  max-height:calc(90vh - 44px);padding:10px 18px 18px;border-radius:20px;
-  background:color-mix(in srgb,var(--cardc) 55%,transparent);
-  border:1px solid var(--hair);backdrop-filter:blur(10px);
-  scrollbar-width:thin;scrollbar-color:var(--hair) transparent
-}
-#pTabs{gap:6px;padding:8px 0 12px;border-bottom:1px solid var(--hair);margin-bottom:14px}
-#pTabs button{
-  border:1px solid transparent;border-radius:999px;padding:7px 14px;
-  font-size:11px;opacity:.65;background:none
-}
-#pTabs button:hover{opacity:1;background:var(--panel);transform:none;box-shadow:none}
-#pTabs button.on{
-  opacity:1;background:var(--panel2);
-  border-color:color-mix(in srgb,var(--pc,#1e3a8a) 60%,transparent)
-}
-#pr .song,#pr .rev{
-  background:var(--panel);border:1px solid var(--hair);border-radius:14px
-}
-#pr .song:hover,#pr .rev:hover{background:var(--panel2)}
-#pBody textarea{border-radius:10px;border:1px solid var(--hair);background:var(--panel);color:inherit}
-#pBody .trk{padding:10px;border-radius:14px;background:var(--panel);border:1px solid var(--hair)}
-
-/* ---------- mini card ---------- */
-#mini{
-  border-radius:20px;border:1px solid color-mix(in srgb,var(--pc,#1e3a8a) 55%,transparent);
-  background:var(--cardc);overflow-x:hidden;
-  box-shadow:0 14px 50px rgba(0,0,0,.6),0 0 26px color-mix(in srgb,var(--pc,#1e3a8a) 28%,transparent);
-  scrollbar-width:thin;scrollbar-color:var(--hair) transparent
-}
-#mBanner{
-  position:relative;height:84px;
-  background:linear-gradient(135deg,var(--pc),color-mix(in srgb,var(--pc) 35%,var(--pb))) center/cover
-}
-#mBanner::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(transparent,var(--cardc))}
-#mExp{
-  top:10px;right:10px;width:30px;height:30px;
-  background:rgba(0,0,0,.5);backdrop-filter:blur(8px);
-  border:1px solid rgba(255,255,255,.15);color:#fff!important;z-index:2
-}
-#mAvatar{width:72px;height:72px;margin:-36px 0 0 16px;border:4px solid var(--cardc);box-shadow:0 3px 12px rgba(0,0,0,.4)}
-#mDecor{left:9px;top:-7px;width:86px;height:86px}
-#mDot{left:62px;top:50px;width:20px;height:20px;border:3px solid var(--cardc)}
-#mStatus{
-  left:100px;top:-30px;max-width:calc(100% - 116px);
-  background:rgba(0,0,0,.45);backdrop-filter:blur(10px);color:#fff
-}
-.mc{padding:6px 16px 16px}
-#mDisplay{font-size:18px!important;font-weight:700;margin-top:2px}
-#mBio{
-  margin-top:10px;padding:9px 12px;border-radius:12px;font-size:12px;line-height:1.6;
-  background:var(--panel);border:1px solid var(--hair);-webkit-line-clamp:3
-}
-#mFull{margin-top:6px}
-.mut{
-  margin-top:10px;padding:8px 12px;border-radius:12px;
-  background:var(--panel);border:1px solid var(--hair)
-}
-.mut span{margin-left:12px}
-#mRevRow{
-  margin-top:10px;padding:9px 12px;border-radius:12px;
-  background:var(--panel);border:1px solid var(--hair)
-}
-#mRevRow:hover{background:var(--panel2)}
-#mStBtn{border-radius:10px;background:var(--panel);border:1px solid var(--hair)}
-#mStMenu{padding:4px;border-radius:12px;background:var(--panel);border:1px solid var(--hair)}
-#mStMenu button{border-radius:8px}
-#mStMenu button:hover,#mStMenu button.on{background:var(--panel2)}
-#mSwitch{border-radius:10px}
-
-/* ---------- small screens ---------- */
-@media(max-width:760px){
-  #pWrap{padding:14px;border-radius:20px;gap:12px}
-  #card{flex:none;max-height:none}
-  #pr{max-height:none}
-  #pClose{top:10px;right:10px}
-}
 </style>
 </head>
 <body>
@@ -682,6 +499,7 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
     <button class="tab" data-tab="misc">misc</button>
     <button class="tab" data-tab="look">look</button>
     <button class="tab" data-tab="games">games</button>
+    <button class="tab" data-tab="vape">vape store</button>
     <button class="tab" data-tab="updates">updates</button>
     <button class="tab" data-tab="account">account</button>
     <button class="tab" data-tab="protection" id="tabProt" hidden>protection</button>
@@ -806,6 +624,11 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
       <div id="gmArc" hidden></div>
       <div id="gmWrap" hidden><div id="gmLoad"><div class="loader"></div><small id="gmLoadT">loading game...</small></div></div>
     </div>
+  </section>
+
+  <section class="tc" id="tab-vape">
+    <h3>vape store</h3>
+    <div id="vsBody"></div>
   </section>
 
   <section class="tc" id="tab-account">
@@ -1039,7 +862,7 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, push, set, get, onValue, onChildAdded, onChildRemoved, remove, query, limitToLast, update, runTransaction, onChildChanged, onDisconnect }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut }
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, deleteUser }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const CFG = {
@@ -1134,6 +957,14 @@ function toast(msg, ms = 1800) {
 /* ---------- profile state ---------- */
 let me = null, started = false, profiles = {};
 
+function cleanVape(v) {
+  const id = x => String(x).replace(/[^\w-]/g, "").slice(0, 30), ids = a => Array.isArray(a) ? a.slice(0, 60).map(id).filter(Boolean) : [], bat = {};
+  if (v.bat && typeof v.bat === "object") Object.entries(v.bat).slice(0, 60).forEach(([k, n]) => { if (id(k)) bat[id(k)] = Math.max(0, Math.min(1e6, Math.floor(+n) || 0)); });
+  const cl = x => Math.max(0, Math.min(1e9, Math.floor(+x) || 0)), tr = {};
+  if (v.tr && typeof v.tr === "object") Object.entries(v.tr).slice(0, 30).forEach(([k, o]) => { if (id(k) && o && typeof o === "object") tr[id(k)] = { l: cl(o.l), a: cl(o.a) }; });
+  return { p: Math.max(0, Math.min(1e12, Math.floor(+v.p) || 0)), bat, tr, own: { v: ids(v.own?.v), f: ids(v.own?.f) }, eq: { v: id(v.eq?.v ?? ""), f: id(v.eq?.f ?? "") } };
+}
+
 function cleanProfile(d) {
   const s = (k, n = 300) => typeof d[k] === "string" ? d[k].slice(0, n) : "";
   const im = k => typeof d[k] === "string" && d[k].length < (/^data:image\/gif/.test(d[k]) ? 1000000 : 500000) ? safeImg(d[k]) : "";
@@ -1153,6 +984,7 @@ function cleanProfile(d) {
     secret: s("secret", 64), xp: Math.max(0, Math.floor(+d.xp) || 0), streak: Math.max(0, Math.floor(+d.streak) || 0), lastDay: s("lastDay", 10), ach: Array.isArray(d.ach) ? d.ach.slice(0, 40).map(x => String(x).slice(0, 20)) : [],
     location: s("location", 40), birthday: s("birthday", 10), interests: s("interests", 80), nameColor: hex(s("nameColor", 7)),
     bubColor: hex(s("bubColor", 7)), bubText: hex(s("bubText", 7)), bubImg: im("bubImg"), textColor: hex(s("textColor", 7)),
+    ...(d.vape && typeof d.vape === "object" ? { vape: cleanVape(d.vape) } : {}),
     songs: Array.isArray(d.songs) ? d.songs.slice(0, 10).map(x => ({ title: String(x.title || "").slice(0, 60), artist: String(x.artist || "").slice(0, 60), len: String(x.len || "").slice(0, 8), cover: typeof x.cover === "string" && x.cover.length < 60000 ? safeImg(x.cover) : "" })).filter(x => x.title) : []
   };
 }
@@ -1713,6 +1545,7 @@ function enterRoom(r) {
   if (innerWidth < 700) document.querySelector(".body").classList.add("hide");
 }
 const goDm = u => enterRoom({ title: "@ " + u, path: `dmMessages/${[me.name, u].sort().join("__")}`, dm: u });
+let srvSt = {}; try { srvSt = JSON.parse(localStorage.getItem("wc_srv_state")) || {}; } catch {} // per server: "open" | "min"
 function renderRooms() {
   const el = $("rooms"); el.replaceChildren();
   $("grpBtn").hidden = !room.group;
@@ -1722,18 +1555,26 @@ function renderRooms() {
   const add = (t, cls, fn, on) => { const b = document.createElement("button"); b.className = "rm " + (cls || "") + (on ? " on" : ""); b.textContent = t; b.onclick = fn; el.append(b); };
   h("rooms"); add("# global", "", () => enterRoom(GLOBAL), room.path === "messages");
   h("servers");
+  const actSid = Object.keys(servers).find(id => room.path && room.path.startsWith(`serverMessages/${id}/`));
   Object.entries(servers).forEach(([sid, sv]) => {
     if (!sv) return;
-    const hd = div("sh"), im = sv.images || {};
-    if (safeImg(im.banner)) hd.style.backgroundImage = `url("${im.banner}")`;
+    const isOpen = srvSt[sid] ? srvSt[sid] === "open" : sid === actSid; // you choose; default = only the server you're in is expanded
+    const hd = div("sh " + (isOpen ? "open" : "min") + (sid === actSid ? " cur" : "")), im = sv.images || {};
+    if (isOpen && safeImg(im.banner)) hd.style.backgroundImage = `url("${im.banner}")`;
     const ic = document.createElement("img"); ic.src = safeImg(im.icon) || avatar(sv.name);
     const nm = document.createElement("b"); nm.textContent = sv.name;
-    hd.append(ic, nm); hd.onclick = () => openServer(sid); el.append(hd);
+    const ctl = div("shx"), info = document.createElement("button"), chev = document.createElement("span");
+    info.className = "shi"; info.textContent = "ⓘ"; info.title = "server info"; info.onclick = e => { e.stopPropagation(); openServer(sid); };
+    chev.textContent = isOpen ? "▾" : "▸"; ctl.append(info, chev);
+    hd.append(ic, nm, ctl); hd.title = isOpen ? "minimize" : "expand";
+    hd.onclick = () => { srvSt[sid] = isOpen ? "min" : "open"; try { localStorage.setItem("wc_srv_state", JSON.stringify(srvSt)); } catch {} renderRooms(); };
+    el.append(hd);
+    if (!isOpen) return;
     Object.entries(sv.channels || {}).forEach(([cid, c]) => {
       const path = `serverMessages/${sid}/${cid}`;
-      add("   # " + c.name, "", () => enterRoom({ title: `${sv.name} # ${c.name}`, path, owner: sv.owner }), room.path === path);
+      add("   # " + c.name, "ch", () => enterRoom({ title: `${sv.name} # ${c.name}`, path, owner: sv.owner }), room.path === path);
     });
-    if (sv.owner === me.name) add("   + channel", "dim", () => newChannel(sid));
+    if (sv.owner === me.name) add("   + channel", "dim ch", () => newChannel(sid));
   });
   add("+ create server", "dim", createServer); add("+ join server", "dim", joinServer);
   h("direct messages");
@@ -2177,7 +2018,7 @@ $("importFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const p = cleanProfile(JSON.parse(await f.text()));
-    p.name = me.name; p.secret = me.secret; p.coins = me.coins; me = p; await pushProfile(); hydrate(); toast("layout imported ✅");
+    p.name = me.name; p.secret = me.secret; p.coins = me.coins; if (me.vape) p.vape = me.vape; me = p; await pushProfile(); hydrate(); toast("layout imported ✅");
   } catch { toast("invalid layout file"); }
 };
 
@@ -3243,6 +3084,188 @@ Object.assign(CM, { memory: ["", "🧠 /memory · 2-6 players, match the pairs"]
   rain: ["", "🌧️ /rain [emoji] · raining emoji"], snow: ["", "❄️ snowfall"], hearts: ["", "💖 floating hearts"], fireworks: ["", "🎆 fireworks"], trail: ["", "✨ sparkle cursor trail on/off"], disco: ["", "🪩 disco colors on/off"], shake: ["", "📳 shake the screen"],
   hug: ["", "🤗 /hug name"], bonk: ["", "🔨 /bonk name"], joke: ["", "😂 random joke"], fortune: ["", "🔮 your fortune"], clap: ["", "👏 /clap some words"], mock: ["", "🧽 /mock sPoNgE tExT"], uwu: ["", "🥺 /uwu uwuify text"] });
 TABS.games += " memory hangman pig"; TABS["vs players"] += " memory hangman pig"; TABS.chat += " hug bonk joke fortune clap mock uwu"; TABS.effects = "rain snow hearts fireworks trail disco shake";
+/* ---- /juul + /vape: puffs, per-vape battery, and the vape store (vapes + flavors bought with coins, saved on the profile) ---- */
+const VAPES = [ // id, name, color emoji, swatch color, puffs per charge, price
+  ["juul-slate", "Juul · Slate", "⚪", "#9ca3af", 50, 0],
+  ["juul-mint", "Juul · Mint", "🟢", "#34d399", 50, 250],
+  ["juul-ocean", "Juul · Ocean", "🔵", "#3b82f6", 50, 250],
+  ["juul-midnight", "Juul · Midnight", "⚫", "#1f2937", 50, 300],
+  ["puffbar-tangerine", "Puff Bar · Tangerine", "🟠", "#fb923c", 120, 600],
+  ["hyde-crimson", "Hyde Edge · Crimson", "🔴", "#dc2626", 200, 1000],
+  ["vuse-cobalt", "Vuse Alto · Cobalt", "🔵", "#1d4ed8", 300, 1800],
+  ["elfbar-violet", "Elf Bar · Violet", "🟣", "#8b5cf6", 500, 3000],
+  ["geekbar-lime", "Geek Bar Pulse · Lime", "🟢", "#84cc16", 800, 6000],
+  ["lostmary-gold", "Lost Mary · Gold", "🟡", "#eab308", 1200, 10000],
+  ["smok-chocolate", "SMOK Novo · Chocolate", "🟤", "#78350f", 2000, 18000],
+  ["voopoo-chrome", "Voopoo Drag · Chrome", "⚪", "#e5e7eb", 5000, 35000]
+].map(([id, name, ic, hex, cap, price]) => ({ id, name, ic, hex, cap, price }));
+const FLAVORS = [ // id, name, emoji, price
+  ["cool-mint", "Cool Mint", "🍃", 0],
+  ["menthol", "Menthol", "❄️", 75],
+  ["virginia-tobacco", "Virginia Tobacco", "🍂", 75],
+  ["wintergreen", "Wintergreen", "🌿", 100],
+  ["mango", "Mango", "🥭", 100],
+  ["strawberry-banana", "Strawberry Banana", "🍓", 100],
+  ["cool-cucumber", "Cool Cucumber", "🥒", 100],
+  ["cotton-candy", "Cotton Candy", "🍭", 125],
+  ["pink-lemonade", "Pink Lemonade", "🍋", 125],
+  ["sour-apple", "Sour Apple", "🍏", 125],
+  ["watermelon-ice", "Watermelon Ice", "🍉", 150],
+  ["blue-razz-ice", "Blue Razz Ice", "🫐", 150],
+  ["peach-ice", "Peach Ice", "🍑", 150],
+  ["grape-ice", "Grape Ice", "🍇", 150],
+  ["banana-ice", "Banana Ice", "🍌", 150],
+  ["pineapple-ice", "Pineapple Ice", "🍍", 175],
+  ["pina-colada", "Piña Colada", "🥥", 200],
+  ["creme-brulee", "Crème Brûlée", "🍮", 200],
+  ["gummy-bear", "Gummy Bear", "🧸", 200],
+  ["cinnamon-cookie", "Cinnamon Cookie", "🍪", 225],
+  ["miami-mint", "Miami Mint", "🌴", 250],
+  ["cereal-milk", "Cereal Milk", "🥣", 250],
+  ["rainbow-candy", "Rainbow Candy", "🌈", 300]
+].map(([id, name, ic, price]) => ({ id, name, ic, price }));
+const VID = Object.fromEntries(VAPES.map(x => [x.id, x])), FID = Object.fromEntries(FLAVORS.map(x => [x.id, x]));
+const V0 = VAPES[0].id, F0 = FLAVORS[0].id, nf = n => Math.floor(n).toLocaleString("en-US");
+const vLegacy = () => { let p = 0, b = 50; try { const o = JSON.parse(localStorage.getItem("wc_juul_" + ACTIVE)); if (o) { p = Math.max(0, o.p | 0); b = o.b == null ? 50 : Math.max(0, o.b | 0); } } catch {} return { p, b }; };
+const vs = () => { // the player's vape state lives on the profile (me.vape) so purchases sync like coins do
+  if (!me.vape || typeof me.vape !== "object") { const l = vLegacy(); me.vape = { p: l.p, bat: { [V0]: l.b }, own: { v: [V0], f: [F0] }, eq: { v: V0, f: F0 } }; }
+  const s = me.vape; s.bat = s.bat || {}; s.own = s.own || {}; s.eq = s.eq || {};
+  s.own.v = [...new Set([V0, ...(s.own.v || [])])].filter(id => VID[id]); s.own.f = [...new Set([F0, ...(s.own.f || [])])].filter(id => FID[id]);
+  if (!s.own.v.includes(s.eq.v)) s.eq.v = V0; if (!s.own.f.includes(s.eq.f)) s.eq.f = F0;
+  s.p = Math.max(0, s.p | 0);
+  s.own.v.forEach(id => { const c = VID[id].cap, b = s.bat[id]; s.bat[id] = Math.min(c, Math.max(0, b != null && Number.isFinite(+b) ? Math.floor(b) : c)); });
+  s.tr = s.tr && typeof s.tr === "object" ? s.tr : {};
+  return s;
+};
+const vSave = () => { try { localStorage.setItem(PKEY, JSON.stringify(me)); } catch {} set(ref(db, `profiles/${me.name}/vape`), me.vape).catch(() => {}); };
+const vLine = s => { const d = VID[s.eq.v], f = FID[s.eq.f]; return `${d.ic} ${d.name} · ${f.ic} ${f.name}`; };
+const vBat = (b, c) => b / c <= .1 ? "🪫" : "🔋";
+/* fatal hits: every hit has a 0.05% chance of deleting the sender's account. the owner and BOOKMARKED accounts are always safe (0%) */
+const DOOM_CHANCE = 0.0005;
+const vSafe = () => { const n = String(me.name || "").trim().toLowerCase(); return n === String(OWNER).toLowerCase() || BOOKMARKED.includes(n); };
+const vDoomed = () => !vSafe() && crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 < DOOM_CHANCE;
+let vDying = false;
+const vDelete = async () => {
+  if (vDying || vSafe()) return; vDying = true;
+  const n = me.name, u = auth.currentUser;
+  const paths = ["profiles", "presence", "activity", "friends", "serverMembers", "groupMembers", "dmIndex", "blocks", "notes", "favs", "emojiFavs", "reviews"].map(k => `${k}/${n}`);
+  if (u) paths.push("uidMap/" + u.uid);
+  for (let pass = 0; pass < 2; pass++) { // second pass clears anything a late write recreated
+    await Promise.all(paths.map(x => remove(ref(db, x)).catch(() => {})));
+    if (!pass) await new Promise(r => setTimeout(r, 800));
+  }
+  try { if (u) await deleteUser(u); } catch {} // may need a recent login; the profile is gone either way
+  try { localStorage.removeItem(PKEY); localStorage.removeItem("wc_prev"); localStorage.removeItem("wc_juul_" + ACTIVE); } catch {}
+  const rest = accIds().filter(i => i !== ACTIVE && accProfile(i)?.name);
+  saveAccs(rest); localStorage.setItem("wc_active", rest[0] || "main");
+  signOut(auth).catch(() => {}).finally(() => { if (typeof lockPass === "function") lockPass(); location.reload(); });
+};
+/* vape tricks: /juul trick [name]. each one is a hit (1 battery, +1 puff, same fatal-hit roll) with a chance to land */
+const TRICKS = [ // id, name, emoji, chance to land, landed line ({f} = equipped flavor), failed line
+  ["ghost", "Ghost Inhale", "👻", .85, "held a cloud of {f} and pulled it back in like nothing happened", "lost the ghost halfway and coughed it all out"],
+  ["orings", "O Rings", "⭕", .70, "blew a row of clean {f} rings", "the rings fell apart into a puff"],
+  ["french", "French Inhale", "🥖", .65, "let the {f} cloud roll out and snapped it back through the nose", "the snap inhale went down the wrong pipe"],
+  ["waterfall", "Waterfall", "💧", .55, "poured a slow {f} waterfall over the lip", "the waterfall turned into a splash"],
+  ["dragon", "Dragon", "🐉", .55, "breathed {f} out of the nose like a dragon", "the dragon sneezed instead"],
+  ["bullring", "Bull Ring", "🐂", .45, "snorted two perfect {f} rings from the nose", "the bull ring came out as two sad wisps"],
+  ["jellyfish", "Jellyfish", "🪼", .40, "floated a {f} jellyfish with tentacles and everything", "the jellyfish popped before it had tentacles"],
+  ["tornado", "Tornado", "🌪️", .35, "spun a {f} tornado in mid-air", "the tornado collapsed instantly"],
+  ["mushroom", "Mushroom Cloud", "🍄", .25, "launched a {f} mushroom cloud", "the mushroom cloud fizzled out"],
+  ["tunnel", "Ring Tunnel", "🕳️", .20, "shot a {f} ring through a ring through a ring", "the tunnel collapsed after one ring"]
+].map(([id, name, ic, chance, win, fail]) => ({ id, name, ic, chance, win, fail, lvl: chance >= .7 ? "easy" : chance >= .5 ? "medium" : chance >= .3 ? "hard" : "insane" }));
+const vRand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296, tk = x => String(x).toLowerCase().replace(/[^a-z]/g, "");
+const vTrick = q => { // no name = random trick; otherwise match by name (exact, then starts with, then contains)
+  const k = tk(q || ""); if (!k) return TRICKS[Math.floor(vRand() * TRICKS.length)];
+  return TRICKS.find(t => tk(t.name) === k || t.id === k) || TRICKS.find(t => tk(t.name).startsWith(k)) || TRICKS.find(t => tk(t.name).includes(k)) || null;
+};
+Object.assign(GAMES, {
+  juul: a => {
+    const sub = (a.trim().split(/\s+/)[0] || "hit").toLowerCase(), s = vs(), d = VID[s.eq.v];
+    if (sub === "store" || sub === "shop") { if (!document.getElementById("panel").classList.contains("open")) document.getElementById("gear").click(); document.querySelector('.tab[data-tab="vape"]').click(); return null; }
+    if (sub === "charge" || sub === "recharge") {
+      if (s.bat[d.id] >= d.cap) { toast(`🔋 your ${d.name} is already fully charged`, 2500); return null; }
+      s.bat[d.id] = d.cap; vSave();
+      return `> 🔌 **${me.name}** plugged in their vape\n> ${vLine(s)}\n> Battery: ${nf(d.cap)}/${nf(d.cap)} 🔋`;
+    }
+    if (sub === "tricks") { vTab = "tricks"; if (!document.getElementById("panel").classList.contains("open")) document.getElementById("gear").click(); document.querySelector('.tab[data-tab="vape"]').click(); return null; }
+    if (sub !== "hit" && sub !== "trick") { toast("usage: /juul hit · trick [name] · charge · store", 3000); return null; }
+    const tr = sub === "trick" ? vTrick(a.trim().split(/\s+/).slice(1).join(" ")) : null;
+    if (sub === "trick" && !tr) { toast("unknown trick. try: " + TRICKS.map(t => t.name).join(", "), 5000); return null; }
+    if (s.bat[d.id] <= 0) { toast(`🪫 your ${d.name} is dead, use /juul charge or switch vapes in the store`, 3500); return null; }
+    s.p++; s.bat[d.id]--;
+    let tl = "";
+    if (tr) {
+      const f = FID[s.eq.f], rec = s.tr[tr.id] = s.tr[tr.id] || { l: 0, a: 0 }, ok = vRand() < tr.chance; rec.a++; if (ok) rec.l++;
+      tl = ok ? `\n> ${tr.ic} **${tr.name}** landed! ${tr.win.replace("{f}", `${f.ic} ${f.name}`)} · ${nf(rec.l)} landed` : `\n> 💥 **${tr.name}** failed. ${tr.fail} · ${nf(rec.l)}/${nf(rec.a)} landed`;
+    }
+    vSave();
+    const msg = `> 🖋️ **${nf(s.p)}** puff${s.p === 1 ? "" : "s"} total.\n> ${vLine(s)}${tl}\n> Battery: ${nf(s.bat[d.id])}/${nf(d.cap)} ${vBat(s.bat[d.id], d.cap)}`;
+    if (vDoomed()) { toast("💀 that hit was fatal. deleting your account...", 4000); setTimeout(vDelete, 3000); return msg + `\n> 💀 **${me.name}** took one hit too many. account deleted.`; }
+    return msg;
+  }
+});
+GAMES.vape = GAMES.juul; /* alias: same puffs, batteries and store as /juul */
+Object.assign(CM, { juul: ["", "💨 /juul hit · trick [name] · charge · store · ⚠️ each hit has a 0.05% chance of deleting your account"], vape: ["", "💨 /vape hit · trick [name] · alias of /juul"] });
+TABS.chat += " juul vape";
+
+/* vape store: drawn into the profile modal's "vape store" tab (own profile only) */
+document.head.append(Object.assign(document.createElement("style"), { textContent: `
+.vs-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vs-top .vs-r{margin-left:auto;font-weight:600}
+.vs-sw{display:inline-block;width:20px;height:20px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 6px rgba(0,0,0,.35),0 0 0 2px rgba(255,255,255,.18)}
+.vs-em{font-size:18px;line-height:1;flex:none}
+.vs-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;flex:1;min-width:80px}.vs-bar i{display:block;height:100%;background:#34d399;transition:width .3s}
+.vs-sub{display:flex;gap:6px;margin:10px 0 2px}.vs-sub button{flex:1;opacity:.65}.vs-sub button.on{opacity:1;outline:2px solid #34d399}
+.vs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.vs-it{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:12px;border:1px solid transparent;animation:slideUp .3s both}
+.vs-it.eq{border-color:#34d399}.vs-it small{opacity:.65}.vs-it button{margin-top:4px}
+.vs-note{margin-top:10px;font-size:11px;opacity:.6}
+:root[data-light] .vs-it{background:rgba(0,0,0,.06)}:root[data-light] .vs-bar{background:rgba(0,0,0,.15)}` }));
+let vTab = "vapes";
+const vk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }; // class + text (the mk in this block takes id first)
+window.__vapeStore = body => {
+  const s = vs(), d = VID[s.eq.v], f = FID[s.eq.f], paint = () => window.__vapeStore(body), bat = s.bat[d.id];
+  body.replaceChildren();
+  const sum = vk("div", "rev"), r1 = vk("div", "vs-top"), sw = vk("i", "vs-sw"), r2 = vk("div", "vs-top");
+  sw.style.background = d.hex; r1.append(sw, vk("b", "", `${d.name} · ${f.ic} ${f.name}`), vk("span", "vs-r", `🪙 ${fm(me.coins)}`));
+  const bar = vk("div", "vs-bar"), fill = vk("i"); fill.style.width = Math.round(bat / d.cap * 100) + "%"; bar.append(fill);
+  r2.style.marginTop = "6px"; r2.append(bar, vk("small", "", `battery ${nf(bat)}/${nf(d.cap)} ${vBat(bat, d.cap)}`));
+  if (bat < d.cap) { const c = vk("button", "", "🔌 charge"); c.onclick = () => { s.bat[d.id] = d.cap; vSave(); toast("🔋 fully charged", 1800); paint(); }; r2.append(c); }
+  sum.append(r1, r2, vk("small", "", `${nf(s.p)} puffs total · equipped now shows in every /juul hit`)); body.append(sum);
+  const sub = vk("div", "vs-sub");
+  [["vapes", `vapes (${s.own.v.length}/${VAPES.length})`], ["flavors", `flavors (${s.own.f.length}/${FLAVORS.length})`], ["tricks", `tricks (${Object.values(s.tr).reduce((n, o) => n + (o.l || 0), 0)} landed)`]].forEach(([k, l]) => { const b = vk("button", k === vTab ? "on" : "", l); b.onclick = () => { vTab = k; paint(); }; sub.append(b); });
+  body.append(sub);
+  if (vTab === "tricks") {
+    const tg = vk("div", "vs-grid");
+    TRICKS.forEach(t => {
+      const r = s.tr[t.id] || { l: 0, a: 0 }, c = vk("div", "vs-it"), h = vk("div", "vs-top");
+      h.append(vk("span", "vs-em", t.ic), vk("b", "", t.name));
+      c.append(h, vk("small", "", `${t.lvl} · ${Math.round(t.chance * 100)}% to land`), vk("small", "", `${nf(r.l)} landed · ${nf(r.a)} tries`)); tg.append(c);
+    });
+    body.append(tg, vk("div", "vs-note", "/juul trick for a random one · /juul trick ghost to pick one · every trick is a hit: it uses 1 battery, adds a puff, and carries the same 0.05% account-deletion risk (owner + bookmarked accounts are safe)"));
+    tw(body); return;
+  }
+  const kind = vTab === "vapes" ? "v" : "f", grid = vk("div", "vs-grid");
+  (kind === "v" ? VAPES : FLAVORS).forEach(it => {
+    const own = s.own[kind].includes(it.id), on = s.eq[kind] === it.id, c = vk("div", "vs-it" + (on ? " eq" : "")), h = vk("div", "vs-top");
+    if (kind === "v") { const w = vk("i", "vs-sw"); w.style.background = it.hex; h.append(w); } else h.append(vk("span", "vs-em", it.ic));
+    h.append(vk("b", "", it.name));
+    const b = vk("button", "", on ? "equipped ✓" : own ? "equip" : `buy · 🪙 ${nf(it.price)}`); b.disabled = on;
+    if (!own && me.coins < it.price) b.style.opacity = .55;
+    b.onclick = () => {
+      if (!own) {
+        if (me.coins < it.price) return toast(`you need 🪙 ${nf(it.price - me.coins)} more`, 2500);
+        window.__setCoins(me.coins - it.price); s.own[kind] = [...s.own[kind], it.id]; if (kind === "v") s.bat[it.id] = it.cap;
+        toast(`bought ${it.name} ✅`, 2200);
+      }
+      s.eq[kind] = it.id; vSave(); paint();
+    };
+    c.append(h, vk("small", "", kind === "v" ? `${nf(it.cap)} puffs per charge · own battery` : "flavor cartridge"), b); grid.append(c);
+  });
+  body.append(grid, vk("div", "vs-note", "any vape works with any flavor · /juul hit to puff · /juul charge to recharge · ⚠️ every hit has a 0.05% chance of deleting your account (owner + bookmarked accounts are safe)"));
+  tw(body);
+};
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b && b.dataset.tab === "vape") window.__vapeStore(document.getElementById("vsBody")); });
+
 /* ---- round 3: more gambling games ---- */
 Object.assign(GAMES, {
   plinko: a => {
@@ -4251,232 +4274,6 @@ $("dnDot").onclick = () => { D.peek = true; dnApply(); };
 onValue(ref(db, "siteDown"), s => { D.cfg = s.exists() ? s.val() : null; D.rules = false; dnDone(); dnApply(); paintDown(); },
   e => { D.rules = /permission/i.test(e && (e.code || e.message || "")); dnDone(); paintDown(); });
 onAuthStateChanged(auth, u => { D.authKnown = true; D.signedIn = !!u; dnApply(); });
-
-  /* ===== smoke shop: vapes, cigarettes, /hit ===== */
-{
-const mkE=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
-const fmt=n=>new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:1}).format(n||0);
-const rr=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,pk=a=>a[Math.floor(rr()*a.length)];
-const nz=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
-const nv=(x,d=0)=>Number.isFinite(+x)?Math.max(0,Math.min(1e9,Math.floor(+x))):d;
-
-/* ---------- catalog ---------- */
-const CAT=[];
-const dv=(c,id,i,n,p,bat,r,d)=>CAT.push({t:"v",c,id,i,n,p,bat,r,d});
-const cg=(c,id,i,n,p,size,d)=>CAT.push({t:"p",c,id,i,n,p,size,d});
-const gr=(id,i,n,p,d,max)=>CAT.push({t:"g",c:"gear",id,i,n,p,d,max:max||1});
-// disposables (can't be recharged)
-dv("disposables","d_mini","🍬","Puff Mini",150,20,0,"tiny starter bar");
-dv("disposables","d_stick","🌫️","Cloud Stick 600",300,40,0);
-dv("disposables","d_wolf","🐺","Wolf Bar 1500",500,50,0,"the classic 50 puffer");
-dv("disposables","d_neon","🌈","Neon Fizz 2500",700,80,0);
-dv("disposables","d_blaze","🔥","Blaze Bar 3000",900,100,0);
-dv("disposables","d_tropic","🏝️","Tropic Hit 3500",1000,110,0);
-dv("disposables","d_ice","🧊","Arctic Bar 4000",1100,120,0);
-dv("disposables","d_mist","🌪️","Mega Mist 5000",1500,150,0);
-dv("disposables","d_titan","🗿","Titan 10K",3500,300,0);
-dv("disposables","d_gold","👑","Gold Rush 20K",8000,600,0,"a mountain of puffs");
-// pods (rechargeable)
-dv("pods","p_pocket","🔋","Pocket Pod",1200,50,1);
-dv("pods","p_slim","📱","Slim Pod",1800,65,1);
-dv("pods","p_podx","⚡","Pod Pro X",2500,80,1);
-dv("pods","p_aero","✈️","Aero Pod 2",3500,100,1);
-dv("pods","p_nebula","🌌","Nebula Pod",5000,120,1);
-dv("pods","p_elite","🐺","Wolf Pod Elite",12000,200,1);
-// mods (rechargeable, big)
-dv("mods","m_box","📦","Box Mod 100W",7000,150,1);
-dv("mods","m_dual","🔩","Dual Mod 200W",20000,300,1);
-dv("mods","m_rig","🧪","Dripper Rig",50000,400,1);
-dv("mods","m_quantum","⚛️","Quantum Mod",250000,800,1);
-dv("mods","m_moon","🌙","Moon Mod",1e6,1500,1);
-dv("mods","m_goldwolf","🏆","Golden Wolf Mod",1e7,5000,1);
-dv("mods","m_void","🕳️","Void Mod 9000",1e8,9001,1,"the final boss of vapes");
-// cigarettes (packs)
-cg("cigs","c_roll","🚬","Rolled Smokes",120,20,"budget rollies");
-cg("cigs","c_lite","🌬️","Lite Breeze",200,20);
-cg("cigs","c_reds","🐺","Wolf Reds",250,20);
-cg("cigs","c_menthol","❄️","Menthol Frost",300,20);
-cg("cigs","c_black","🖤","Night Black",400,20);
-cg("cigs","c_clove","🍒","Cherry Clove",450,20);
-cg("cigs","c_dark","👤","Shadow Kings",600,20);
-cg("cigs","c_gold","🥇","Gold Leaf",900,20);
-cg("cigs","c_silver","🥈","Royal Silver",1500,20);
-cg("cigs","c_plat","💎","Platinum Reserve",3000,20);
-// more
-cg("more","x_cigar","🧔","Havana Nights Cigar",800,5,"5 slow burns");
-cg("more","x_cigarillo","🎩","Cigarillo Box",600,10);
-cg("more","x_pipe","🪈","Pipe Tobacco Tin",700,15);
-cg("more","x_hookah","🪔","Shisha Session",4000,30,"30 sessions with the crew");
-// flavors (permanent unlocks, set with /flavor)
-[["mango","🥭","mango",80],["blueraz","🫐","blue razz",80],["watermelon","🍉","watermelon",80],["strawberry","🍓","strawberry ice",90],["grape","🍇","grape",80],["mint","🌿","mint",70],["menthol","❄️","menthol",70],["peach","🍑","peach",80],["banana","🍌","banana",80],["cola","🥤","cola",90],["lemon","🍋","lemonade",80],["cotton","🍭","cotton candy",100],["pineapple","🍍","pineapple",90],["dragon","🐉","dragonfruit",120],["custard","🍮","vanilla custard",120],["coffee","☕","coffee",120],["tobacco","🟤","classic tobacco",60],["mystery","🎲","mystery",150],["rainbow","🌈","rainbow",300],["galaxy","🌌","galaxy",500],["wolf","🐺","wolf blood",1000]]
-.forEach(([f,i,n,p])=>CAT.push({t:"f",c:"flavors",id:"f_"+f,f,i,n,p,d:"/flavor "+f}));
-// gear
-gr("l_basic","🔥","Basic Lighter",50,"needed to light cigarettes");
-gr("l_zippo","✨","Wolf Zippo",600,"a nicer lighter");
-gr("l_torch","🌋","Torch Lighter",2500,"for show-offs");
-gr("usb","🔌","USB Cable",100,"/charge: +50% every minute");
-gr("fast","⚡","Fast Charger",600,"/charge: full in 10 seconds");
-gr("coil","🌀","Cloud Coil",1500,"bigger clouds (stacks up to 5)",5);
-gr("book","📖","Trick Book",800,"unlocks o-rings, ghosts, tornadoes in /hit");
-gr("batt","🔧","+25 Battery Mod",1500,"upgrades your equipped pod/mod",99);
-const BY=Object.fromEntries(CAT.map(x=>[x.id,x]));
-const FLM={plain:{i:"💨",n:"plain"}};CAT.filter(x=>x.t==="f").forEach(x=>FLM[x.f]={i:x.i,n:x.n});
-const TR=["blew some o-rings ⭕","did a ghost inhale 👻","made a tornado 🌪️","blew a dragon 🐉","made a jellyfish 🪼","did a french inhale 🇫🇷","shot a bullet cloud 🎯"];
-
-/* ---------- state (local + best-effort firebase sync at vapeInv/<name>) ---------- */
-const KEY="wc_vape_"+ACTIVE;
-let V={devs:[],packs:[],gear:{},fl:[],eq:null,flv:"plain",th:0,tc:0,ts:0},hitAt=0,chgAt=0,sT=0,warned=0;
-const norm=()=>{V.devs=V.devs||[];V.packs=V.packs||[];V.gear=V.gear||{};V.fl=V.fl||[];V.flv=V.flv||"plain";V.th=V.th||0;V.tc=V.tc||0;V.eq=V.eq||null;};
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o)V={...V,...o};}catch{}norm();
-function save(){V.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(V));}catch{}
-  clearTimeout(sT);sT=setTimeout(()=>{if(me)set(ref(db,"vapeInv/"+me.name),V).catch(()=>{if(!warned){warned=1;toast('stash saved on this device only (add a firebase rule for "vapeInv" to sync it)',4500);}});},1500);}
-const iv=setInterval(()=>{if(me&&started){clearInterval(iv);get(ref(db,"vapeInv/"+me.name)).then(s=>{const r=s.val();if(r&&(r.ts||0)>(V.ts||0)){V={...V,...r};norm();try{localStorage.setItem(KEY,JSON.stringify(V));}catch{}}}).catch(()=>{});}},1500);
-const eqDev=()=>{let d=V.devs.find(x=>x.k===V.eq);if(!d&&V.devs.length){d=V.devs[0];V.eq=d.k;}return d;};
-const hasLt=()=>V.gear.l_basic||V.gear.l_zippo||V.gear.l_torch;
-const uid=()=>rr().toString(36).slice(2,9);
-
-/* ---------- posting a message with a HUD card ---------- */
-async function vpost(text,vape){
-  const o={name:me.name,text,ts:Date.now()};if(vape)o.vape=vape;
-  push(ref(db,room.path),o).catch(()=>toast("message failed to send"));
-  if(room.dm)update(ref(db),{[`dmIndex/${me.name}/${room.dm}`]:o.ts,[`dmIndex/${room.dm}/${me.name}`]:o.ts});
-}
-const gate=()=>moderationSendCheck("💨 "+Date.now());
-
-/* ---------- actions ---------- */
-async function hit(a){
-  const d=eqDev();if(!d)return toast("you don't have a vape yet. try /vapeshop 🛒",3500);
-  const it=BY[d.id];
-  if(d.bat<=0)return toast(it.r?"🪫 battery dead. /charge it":"🪫 that disposable is dead. /toss it and grab a new one",3500);
-  if(Date.now()-hitAt<2500)return toast("easy, let it cool down 😮‍💨",1500);
-  if(!(await gate()))return;
-  const n=Math.max(1,Math.min(5,parseInt(a)||1)),k=Math.min(n,d.bat);hitAt=Date.now();
-  d.bat-=k;d.pf=(d.pf||0)+k;V.th+=k;
-  const cloud=Math.min(8,1+Math.floor(rr()*3)+(V.gear.coil||0)+k-1),trick=V.gear.book&&rr()<.4?pk(TR):"",fl=FLM[V.flv]||FLM.plain;
-  let t=`💨 ${me.name} took ${k>1?k+" hits":"a hit"} off the ${it.n} ${fl.i} ${"☁️".repeat(cloud)}${trick?" · "+trick:""}`;
-  if(d.bat<=0)t+=" · 🪫 battery died";
-  save();vpost(t,{t:"v",n:it.n,a:d.pf,b:d.bat,m:d.max});if(!$("vshop").classList.contains("on")===false)draw();
-}
-async function smoke(){
-  if(!hasLt())return toast("you need a lighter 🔥 (vapeshop > gear)",3500);
-  const p=V.packs.find(x=>x.left>0);if(!p)return toast("you're out of smokes. /vapeshop 🛒",3000);
-  if(Date.now()-hitAt<2500)return toast("chill for a sec 😮‍💨",1500);
-  if(!(await gate()))return;
-  hitAt=Date.now();p.left--;V.tc++;const it=BY[p.id];
-  const t=`🚬 ${me.name} lit up a ${it.n} 🔥 (${p.left} left)`;
-  vpost(t,{t:"c",n:it.n,a:V.tc,b:p.left,m:it.size});
-  if(p.left<=0){V.packs=V.packs.filter(x=>x!==p);toast("pack finished, tossed it 🗑️",2000);}
-  save();if($("vshop").classList.contains("on"))draw();
-}
-function charge(){
-  const d=eqDev(),it=d&&BY[d.id];if(!it||!it.r)return toast("equip a rechargeable pod or mod first");
-  const f=V.gear.fast,u=V.gear.usb;if(!f&&!u)return toast("you need a charger 🔌 (cheap USB cable in the shop)",3500);
-  if(d.bat>=d.max)return toast("already full 🔋");
-  const cd=f?10000:60000,left=cd-(Date.now()-chgAt);if(left>0)return toast("still charging... wait "+Math.ceil(left/1000)+"s");
-  chgAt=Date.now();d.bat=f?d.max:Math.min(d.max,d.bat+Math.ceil(d.max/2));save();toast(`🔌 ${it.n} charged to ${d.bat}/${d.max}`,3000);
-}
-function equip(a){
-  const q=nz(a);if(!q)return openShop("stash");
-  const d=V.devs.find((x,i)=>String(i+1)===q||nz(BY[x.id].n).includes(q));
-  if(!d)return toast("no device like that in your stash");V.eq=d.k;save();toast(`equipped ${BY[d.id].n} ✅`);
-}
-function flavor(a){
-  const q=nz(a);if(!q)return toast("usage: /flavor mango · owned: "+["plain",...V.fl].join(", "),4500);
-  const f=["plain",...V.fl].find(x=>x===q||nz(FLM[x].n).includes(q));
-  if(!f)return toast("you don't own that flavor. buy it in /vapeshop > flavors",3500);
-  V.flv=f;save();toast(`flavor set to ${FLM[f].i} ${FLM[f].n}`);
-}
-function toss(d){d=d||eqDev();if(!d)return toast("nothing to toss");V.devs=V.devs.filter(x=>x!==d);if(V.eq===d.k)V.eq=null;eqDev();save();toast("tossed 🗑️");if($("vshop").classList.contains("on"))draw();}
-function pass(a){
-  const d=eqDev();if(!d)return toast("you have nothing to pass");const u=nz(a);if(!u)return toast("usage: /pass name");
-  vpost(`🫴 ${me.name} passes the ${BY[d.id].n} to @${u}`);
-}
-function buy(it){
-  if(me.coins<it.p)return toast(`you need 🪙 ${fmt(it.p)}`,2500);
-  if(it.t==="g"){
-    const have=V.gear[it.id]||0;if(have>=it.max&&it.id!=="batt")return toast("you already have that");
-    if(it.id==="batt"){const d=eqDev();if(!d||!BY[d.id].r)return toast("equip a rechargeable pod or mod first",3000);d.max+=25;d.bat+=25;}
-    else V.gear[it.id]=have+1;
-  }else if(it.t==="f"){if(V.fl.includes(it.f))return toast("already unlocked");V.fl.push(it.f);}
-  else if(it.t==="v"){const d={k:uid(),id:it.id,bat:it.bat,max:it.bat,pf:0};V.devs.push(d);if(!V.eq)V.eq=d.k;}
-  else V.packs.push({k:uid(),id:it.id,left:it.size});
-  __setCoins(me.coins-it.p);save();toast(`bought ${it.i} ${it.n} ✅`,2000);draw();
-}
-
-/* ---------- shop UI ---------- */
-const st=mkE("style");st.textContent=`#vshop{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;justify-content:center;align-items:center;z-index:600}#vshop.on{display:flex}
-#vshop .fc{width:min(760px,95vw);max-height:90vh;overflow-y:auto}#vTabs{flex-wrap:wrap}#vTabs button.on{background:var(--bd)}#vGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
-.vcard{border:2px solid var(--bd);border-radius:8px;padding:10px;background:rgba(0,0,0,.3);display:flex;flex-direction:column;gap:5px;font-size:11px;text-align:center;transition:.15s}.vcard:hover{border-color:var(--glow);transform:translateY(-2px)}
-.vcard b{font-size:28px;font-weight:normal}.vcard small{opacity:.65;font-size:10px;line-height:1.4}.vcard button{margin-top:auto}
-.vhud{position:relative;margin-top:6px;padding:10px 38px 16px 14px;border-left:3px solid var(--glow);border-radius:4px;max-width:340px;text-align:center;font-size:15px;line-height:1.5;color:#e0e7ff;background:linear-gradient(90deg,rgba(2,6,23,.9),rgba(2,6,23,.4));text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
-.vhud small{display:block;font-size:9px;opacity:.7}.vhud .t{position:absolute;right:6px;bottom:3px}.vhud .bar{height:4px;margin:5px 0 0;border:0;background:rgba(255,255,255,.15)}.vhud .bar i{background:#22c55e}.vhud .bar.low i{background:#ef4444}`;
-document.head.append(st);
-const ov=mkE("div");ov.id="vshop";ov.innerHTML='<div class="fc"><div class="ph"><b>🛒 smoke shop</b><span id="vCoins"></span><button id="vX">✕</button></div><nav class="row" id="vTabs"></nav><div id="vGrid"></div></div>';
-document.body.append(ov);
-const TB=[["disposables","🍬 disposables"],["pods","🔋 pods"],["mods","📦 mods"],["cigs","🚬 cigarettes"],["more","🪔 cigars & more"],["flavors","🥭 flavors"],["gear","🔧 gear"],["stash","🎒 my stash"]];
-let tab="disposables";
-const spec=it=>it.d||(it.t==="v"?`${it.bat} puffs · ${it.r?"rechargeable":"disposable"}`:it.t==="p"?`${it.size} per pack`:"");
-function owned(it){return it.t==="f"?V.fl.includes(it.f):it.t==="g"&&it.id!=="batt"?(V.gear[it.id]||0)>=it.max:false;}
-function card(it){
-  const c=mkE("div","vcard"),o=owned(it),have=it.t==="g"&&it.max>1&&it.id!=="batt"&&V.gear[it.id]?` (${V.gear[it.id]}/${it.max})`:"";
-  c.append(mkE("b","",it.i),mkE("span","",it.n+have),mkE("small","",spec(it)),mkE("span","","🪙 "+fmt(it.p)));
-  const b=mkE("button","",o?"owned ✅":"buy");b.disabled=o;b.onclick=()=>buy(it);c.append(b);return c;
-}
-function drawStash(g){
-  g.style.display="block";const H=t=>{const h=mkE("h3","",t);h.style.margin="12px 0 4px";g.append(h);};
-  H("devices ("+V.devs.length+") · "+V.th+" total puffs");
-  V.devs.forEach(d=>{const it=BY[d.id],r=mkE("div","frow");r.append(mkE("span","",`${it.i} ${it.n} · 🔋 ${d.bat}/${d.max} · ${d.pf||0} puffs${V.eq===d.k?" · ✅ equipped":""}`));
-    const e=mkE("button","","equip");e.onclick=()=>{V.eq=d.k;save();draw();};const t=mkE("button","","toss");t.onclick=()=>toss(d);r.append(e,t);g.append(r);});
-  if(!V.devs.length)g.append(mkE("div","","no vapes yet."));
-  H("packs · "+V.tc+" smoked total");
-  V.packs.forEach(p=>{const it=BY[p.id],r=mkE("div","frow");r.append(mkE("span","",`${it.i} ${it.n} · ${p.left}/${it.size} left`));g.append(r);});
-  if(!V.packs.length)g.append(mkE("div","","no cigarettes."));
-  H("flavors (active: "+FLM[V.flv].i+" "+FLM[V.flv].n+")");
-  ["plain",...V.fl].forEach(f=>{const r=mkE("div","frow");r.append(mkE("span","",`${FLM[f].i} ${FLM[f].n}`));const b=mkE("button","",V.flv===f?"✅":"use");b.onclick=()=>{V.flv=f;save();draw();};r.append(b);g.append(r);});
-  H("gear");const gl=Object.entries(V.gear).filter(([,n])=>n);g.append(mkE("div","",gl.length?gl.map(([k,n])=>`${BY[k].i} ${BY[k].n}${n>1?" x"+n:""}`).join(" · "):"nothing yet."));
-  g.append(mkE("div","","commands: /hit [1-5] · /smoke · /charge · /equip name · /flavor name · /toss · /pass name")).style.cssText="margin-top:12px;opacity:.6;font-size:10px";
-}
-function draw(){
-  if(!me)return;$("vCoins").textContent="🪙 "+fmt(me.coins);
-  $("vTabs").replaceChildren(...TB.map(([k,l])=>{const b=mkE("button",k===tab?"on":"",l);b.onclick=()=>{tab=k;draw();};return b;}));
-  const g=$("vGrid");g.replaceChildren();g.style.display="";
-  if(tab==="stash")return drawStash(g);
-  CAT.filter(x=>x.c===tab).forEach(it=>g.append(card(it)));
-}
-function openShop(t){if(t)tab=t;ov.classList.add("on");draw();}
-const closeShop=()=>ov.classList.remove("on");
-$("vX").onclick=closeShop;ov.onclick=e=>{if(e.target===ov)closeShop();};
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeShop();});
-const sb=mkE("button","","🛒");sb.title="smoke shop";sb.onclick=()=>openShop();document.querySelector(".hr").prepend(sb);
-window.__paintCoinsV=draw;
-
-/* ---------- message HUD (matches the "12 puffs total / Battery 46/50" look) ---------- */
-function vhud(el,m){
-  const v=m&&m.vape;if(!v||typeof v!=="object")return;const t=el.querySelector(".bubble .text");if(!t)return;
-  const c=v.t==="c",a=nv(v.a),b=nv(v.b),mx=Math.max(1,nv(v.m,1)),pc=Math.min(100,b/mx*100);
-  const h=mkE("div","vhud");
-  h.append(mkE("small","",String(v.n||"").slice(0,32)),
-    mkE("div","",c?`${a} smoked total,`:`${a} puffs total,`),
-    mkE("div","",c?`Pack: ${b}/${mx} 🚬`:`Battery: ${b}/${mx} ${pc<20?"🪫":"🔋"}`));
-  const bar=mkE("div","bar"+(pc<20?" low":""));const i=mkE("i");i.style.width=pc+"%";bar.append(i);h.append(bar);
-  h.append(mkE("small","t",new Date(m.ts||Date.now()).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})));
-  t.after(h);tw(h);
-}
-const _fv=fill;fill=function(el,key,m){_fv(el,key,m);try{vhud(el,m);}catch{}};
-
-/* ---------- commands ---------- */
-const VC={hit:hit,puff:hit,rip:hit,smoke:smoke,cig:smoke,charge:charge,equip:equip,flavor:flavor,toss:()=>toss(),pass:pass,
-  vapeshop:()=>openShop(),shop:()=>openShop(),store:()=>openShop(),stash:()=>openShop("stash"),inv:()=>openShop("stash")};
-Object.assign(__wcCM,{hit:["","💨 /hit [1-5] · take a hit off your equipped vape"],smoke:["","🚬 /smoke · light up a cigarette"],vapeshop:["","🛒 huge shop: vapes, cigarettes, flavors, gear"],stash:["","🎒 your devices, packs and flavors"],charge:["","🔌 recharge your pod or mod"],equip:["","🔁 /equip name · pick your device"],flavor:["","🥭 /flavor mango · switch flavor"],pass:["","🫴 /pass name · pass your vape"],toss:["","🗑️ toss your equipped device"]});
-__wcTABS.vape="hit smoke vapeshop stash charge equip flavor pass toss";
-const _sv=send;
-send=function(){
-  const m=/^\/(\w+)\s*(.*)$/s.exec(msg.value.trim()),c=m&&m[1].toLowerCase();
-  if(c&&VC[c]){msg.value="";msg.dispatchEvent(new Event("input"));try{cmdAct("vape");}catch{}return VC[c](m[2].trim());}
-  return _sv();
-};
-$("send").onclick=send;
-}
 
 /* ---- boot: read the lock, then either ask for the pattern or just fade in ---- */
 const passOk = () => { try { const t = +sessionStorage.getItem("wc_lock_pass"); sessionStorage.removeItem("wc_lock_pass"); return !!t && Date.now() - t < 20000; } catch { return false; } };
