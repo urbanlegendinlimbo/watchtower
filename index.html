@@ -521,9 +521,9 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
     <div class="row"><button id="mpRen">rename playlist</button><button id="mpDel">delete playlist</button></div>
     <div id="mpList"></div>
     <audio id="mpAud" preload="metadata"></audio>
-    <h3 style="margin-top:24px">last.fm + other audio</h3>
-    <h3>last.fm rich presence</h3>
-    <label>last.fm username or profile link</label>
+    <h3 style="margin-top:24px">listenbrainz + other audio</h3>
+    <h3>listenbrainz rich presence</h3>
+    <label>listenbrainz username or profile link</label>
     <input type="text" id="lfInput" placeholder="username">
     <button class="wide" id="lfBtn">connect</button>
     <div id="lfStatus" class="box">not connected.</div>
@@ -886,7 +886,6 @@ const accProfile = id => { try { return JSON.parse(localStorage.getItem(pkey(id)
 const switchTo = id => { localStorage.setItem("wc_active", id); lockPass(); location.reload(); };
 const messagesRef = ref(db, "messages");
 const messagesQuery = query(messagesRef, limitToLast(100));
-const LASTFM_KEY = "c08ea0f29eef2eec1c27b99a86afe75d";
 const OWNER = "wolf";
 const BOOKMARKED = ["echidna", "navidson", "shirou"];
 
@@ -974,7 +973,7 @@ function cleanProfile(d) {
     pfp: im("pfp"), banner: im("banner"),
     color: hex(s("color", 7) || s("profileColor", 7)) || "#1e3a8a",
     bg: hex(s("bg", 7) || s("profileCardBg", 7)) || "#111827",
-    lastFm: s("lastFm", 40) || s("lastFmUser", 40),
+    listenBrainz: s("listenBrainz", 40),
     badges: Array.isArray(d.badges) ? d.badges.map(b => String(b).slice(0, 20)).slice(0, 6) : [],
     joinDate: s("joinDate", 40) || new Date().toISOString(),
     favSong: s("favSong", 80) || s("favoriteSong", 80),
@@ -1012,7 +1011,7 @@ function loadMe() {
     let badges = []; try { badges = JSON.parse(g("badges") || "[]"); } catch {}
     const p = cleanProfile({ name: u, displayName: g("displayName"), pronouns: g("pronouns"), bio: g("bio"), status: g("status"),
       pfp: g("pfp"), banner: g("banner"), profileColor: g("profileColor"), profileCardBg: g("profileCardBg"),
-      lastFmUser: g("lastFmUser"), badges, joinDate: g("joinDate"), favoriteSong: g("favoriteSong"), messageCount: +g("messageCount") });
+      badges, joinDate: g("joinDate"), favoriteSong: g("favoriteSong"), messageCount: +g("messageCount") });
     if (p.name.length >= 2) return p;
   }
   return null;
@@ -1037,7 +1036,7 @@ function hydrate() {
   $("fWeb").value = me.website; $("fGit").value = me.github; $("fBadges").value = me.badges.join(", ");
   $("fJoin").value = (me.joinDate || "").slice(0, 10); $("fColor").value = me.color; $("fBg").value = me.bg;
   $("fBubColor").value = me.bubColor || "#1e3a8a"; $("fBubText").value = me.bubText || "#c7d2fe"; $("fTextColor").value = me.textColor || "#c7d2fe"; ["fBubColor", "fBubText", "fTextColor"].forEach(i => delete $(i).dataset.t);
-  if (me.lastFm) { $("lfInput").value = me.lastFm; $("lfStatus").textContent = "connected as " + me.lastFm; }
+  if (me.listenBrainz) { $("lfInput").value = me.listenBrainz; $("lfStatus").textContent = "connected as " + me.listenBrainz; }
 }
 
 function cropImage(src, w, h) {
@@ -2022,45 +2021,47 @@ $("importFile").onchange = async e => {
   } catch { toast("invalid layout file"); }
 };
 
-/* ---------- last.fm ---------- */
+/* ---------- listenbrainz ---------- */
+const LB = "https://api.listenbrainz.org/1"; // public read endpoints: no api key needed
 async function getNowPlaying(user) {
   try {
-    const r = await fetch(`https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${encodeURIComponent(user)}&api_key=${LASTFM_KEY}&format=json&limit=1`);
+    const r = await fetch(`${LB}/user/${encodeURIComponent(user)}/playing-now`);
     if (!r.ok) return null;
-    const d = await r.json();
-    const t = d.recenttracks?.track?.[0]; if (d.error || !t) return null;
-    return { title: t.name || "unknown", artist: t.artist?.["#text"] || "unknown",
-      cover: t.image?.length ? t.image[t.image.length - 1]["#text"] : "", now: t["@attr"]?.nowplaying === "true" };
-  } catch (e) { console.error("last.fm:", e); return null; }
+    const l = (await r.json()).payload?.listens?.[0]; if (!l) return null;
+    const m = l.track_metadata || {}, mm = m.mbid_mapping || {}, rel = mm.caa_release_mbid || mm.release_mbid || m.additional_info?.release_mbid;
+    const cover = mm.caa_id && mm.caa_release_mbid ? `https://coverartarchive.org/release/${mm.caa_release_mbid}/${mm.caa_id}-250.jpg` : rel ? `https://coverartarchive.org/release/${rel}/front-250` : "";
+    return { title: m.track_name || "unknown", artist: m.artist_name || "unknown", cover, now: true };
+  } catch (e) { console.error("listenbrainz:", e); return null; }
 }
 
 function renderTrack(el, t, empty) {
   el.replaceChildren();
   if (!t || !t.now) { el.textContent = empty; return; }
   const w = document.createElement("div"); w.className = "trk";
-  if (safeImg(t.cover)) { const i = document.createElement("img"); i.className = "cov"; i.src = t.cover; i.alt = ""; w.append(i); }
+  if (safeImg(t.cover)) { const i = document.createElement("img"); i.className = "cov"; i.src = t.cover; i.alt = ""; i.onerror = () => i.remove(); w.append(i); }
   const d = document.createElement("div");
   const a = document.createElement("div"); a.textContent = "🎵 " + t.title;
   const b = document.createElement("div"); b.style.cssText = "font-size:10px;opacity:.6"; b.textContent = t.artist;
   d.append(a, b); w.append(d); el.append(w); tw(w);
 }
 
-async function refreshLastFm() {
-  if (me?.lastFm) renderTrack($("lfNow"), await getNowPlaying(me.lastFm), "not listening to anything");
+async function refreshListens() {
+  if (me?.listenBrainz) renderTrack($("lfNow"), await getNowPlaying(me.listenBrainz), "not listening to anything");
 }
-setInterval(() => { if ($("panel").classList.contains("open")) refreshLastFm(); }, 10000);
+setInterval(() => { if ($("panel").classList.contains("open")) refreshListens(); }, 10000);
 
 $("lfBtn").onclick = async () => {
   let u = $("lfInput").value.trim();
-  if (!u) return toast("enter your last.fm username");
-  try { const url = new URL(u); const p = url.pathname.split("/"); const i = p.indexOf("user"); if (/last\.fm$/.test(url.hostname) && p[i + 1]) u = p[i + 1]; } catch {}
+  if (!u) return toast("enter your listenbrainz username");
+  try { const url = new URL(u); const p = url.pathname.split("/"); const i = p.indexOf("user"); if (/(^|\.)listenbrainz\.org$/.test(url.hostname) && p[i + 1]) u = decodeURIComponent(p[i + 1]); } catch {}
+  u = u.slice(0, 40);
   toast("connecting...");
   try {
-    const r = await fetch(`https://ws.audioscrobbler.com/2.0/?method=user.getinfo&user=${encodeURIComponent(u)}&api_key=${LASTFM_KEY}&format=json`);
-    const d = await r.json();
-    if (d.error) return toast("failed: account doesn't exist", 3000);
-    me.lastFm = u; await pushProfile();
-    $("lfStatus").textContent = "connected as " + u; toast("connected! ✅"); refreshLastFm();
+    const r = await fetch(`${LB}/user/${encodeURIComponent(u)}/listen-count`);
+    if (r.status === 404) return toast("failed: account doesn't exist", 3000);
+    if (!r.ok) return toast("listenbrainz had a problem, try again", 3000);
+    me.listenBrainz = u; await pushProfile();
+    $("lfStatus").textContent = "connected as " + u; toast("connected! ✅"); refreshListens();
   } catch { toast("network error, try again", 3000); }
 };
 
@@ -2082,8 +2083,8 @@ function renderPTabs() {
   const empty = t => { const e = mk("div", "", t); e.style.opacity = .6; body.append(e); };
   if (pTab === "activity") {
     const d = mk("div"); body.append(d);
-    if (!c.p.lastFm) d.textContent = "not connected to last.fm";
-    else { d.textContent = "loading..."; getNowPlaying(c.p.lastFm).then(t => { if (pCtx !== c) return; renderTrack(d, t, "not listening right now"); $("pWrap").classList.toggle("listening", !!t?.now); }); }
+    if (!c.p.listenBrainz) d.textContent = "not connected to listenbrainz";
+    else { d.textContent = "loading..."; getNowPlaying(c.p.listenBrainz).then(t => { if (pCtx !== c) return; renderTrack(d, t, "not listening right now"); $("pWrap").classList.toggle("listening", !!t?.now); }); }
   } else if (pTab === "spotlight") {
     if (self) { const b = mk("button", "wide", "edit songs"); b.onclick = openSpot; body.append(b); }
     (c.p.songs || []).forEach(sg => body.append(songRow(sg))); if (!(c.p.songs || []).length) empty("no songs added.");
@@ -2357,7 +2358,7 @@ async function start() {
       if (room.path.startsWith(`serverMessages/${id}/`)) { toast("you were removed from that server", 3000); enterRoom(GLOBAL); } });
     renderRooms();
   });
-  enterRoom(GLOBAL); refreshLastFm();
+  enterRoom(GLOBAL); refreshListens();
 }
 
 /* first launch */
