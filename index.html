@@ -792,7 +792,7 @@ body.cboxRoom .avatar,body.cboxRoom .avw{border-radius:0!important}body.cboxRoom
     <h3>🛠️ admin panel</h3>
     <div class="row" id="admSwitch"><button id="admSwAcc" class="on">accounts</button><button id="admSwMod">moderation <span id="admModBadge"></span></button></div>
     <div id="admPaneAcc">
-    <div class="box">for <b>wolf</b> and the 🔖 tagged accounts. in <b>accounts</b> you can change any account's xp / level, streak, coins, message count, badges, member-since date and unlocked achievements. changes are sent to that account and applied by their own client, live if they're online or the next time they open wolfchat. they get an "an admin updated your account" notice.</div>
+    <div class="box">for <b>wolf</b> and the 🔖 tagged accounts. in <b>accounts</b> you can change any account's xp / level, streak, coins, message count, gamerscore, badges, member-since date and unlocked achievements. changes are sent to that account and applied by their own client, live if they're online or the next time they open wolfchat. they get an "an admin updated your account" notice.</div>
     <label>target account</label>
     <div class="row"><input id="admTarget" type="text" list="admList" maxlength="20" placeholder="username" autocomplete="off" spellcheck="false"><datalist id="admList"></datalist><button id="admLoad" class="adm-sm">load</button></div>
     <div class="box" id="admInfo" hidden></div>
@@ -803,6 +803,7 @@ body.cboxRoom .avatar,body.cboxRoom .avw{border-radius:0!important}body.cboxRoom
         <div class="owner-control"><label for="admXp">xp</label><input id="admXp" type="number" min="0" step="1"></div>
         <div class="owner-control"><label for="admStreak">day streak</label><input id="admStreak" type="number" min="0" step="1"></div>
         <div class="owner-control"><label for="admCoins">coins</label><input id="admCoins" type="number" min="0" step="1"><small>exact balance</small></div>
+        <div class="owner-control"><label for="admGs">gamerscore</label><input id="admGs" type="number" min="-10000000" max="1000000000" step="1"><small id="admGsHint">total shown on their profile</small></div>
         <div class="owner-control"><label for="admMsgs">messages sent</label><input id="admMsgs" type="number" min="0" step="1"></div>
         <div class="owner-control"><label for="admJoin">member since</label><input id="admJoin" type="date"></div>
         <div class="owner-control" style="grid-column:1/-1"><label for="admBadges">profile badges</label><input id="admBadges" type="text" maxlength="200" placeholder="🎮 gamer, 🐺 pack"><small>comma separated, up to 6</small></div>
@@ -1025,6 +1026,8 @@ const PKEY = pkey(ACTIVE);
 const accIds = () => { try { return JSON.parse(localStorage.getItem("wc_accts")) || []; } catch { return []; } };
 const saveAccs = l => localStorage.setItem("wc_accts", JSON.stringify([...new Set(l)]));
 const accProfile = id => { try { return JSON.parse(localStorage.getItem(pkey(id))); } catch { return null; } };
+/* lets the next reload skip the site lock for 20s (switching accounts, signing out, changing username) - read by passOk() in the lock code */
+function lockPass() { try { sessionStorage.setItem("wc_lock_pass", String(Date.now())); } catch {} }
 const switchTo = id => { localStorage.setItem("wc_active", id); lockPass(); location.reload(); };
 const messagesRef = ref(db, "messages");
 const messagesQuery = query(messagesRef, limitToLast(100));
@@ -1124,8 +1127,8 @@ function cleanProfile(d) {
     website: safeUrl(s("website", 200)), github: safeUrl(s("github", 200)),
     messageCount: +d.messageCount || 0,
     coins: d.coins === undefined ? 1000 : (Number.isFinite(+d.coins) ? Math.max(0, Math.floor(+d.coins)) : 0),
-    secret: s("secret", 64), xp: Math.max(0, Math.floor(+d.xp) || 0), streak: Math.max(0, Math.floor(+d.streak) || 0), lastDay: s("lastDay", 10), ach: Array.isArray(d.ach) ? d.ach.slice(0, 150).map(x => String(x).slice(0, 20)) : [],
-    achT: d.achT && typeof d.achT === "object" ? Object.fromEntries(Object.entries(d.achT).slice(0, 150).filter(([k, v]) => /^\w{1,20}$/.test(k) && Number.isFinite(+v) && +v > 0).map(([k, v]) => [k, +v])) : {},
+    secret: s("secret", 64), xp: Math.max(0, Math.floor(+d.xp) || 0), streak: Math.max(0, Math.floor(+d.streak) || 0), lastDay: s("lastDay", 10), gsBonus: Math.max(-1e7, Math.min(1e9, Math.floor(+d.gsBonus) || 0)), ach: Array.isArray(d.ach) ? d.ach.slice(0, 600).map(x => String(x).slice(0, 20)) : [],
+    achT: d.achT && typeof d.achT === "object" ? Object.fromEntries(Object.entries(d.achT).slice(0, 600).filter(([k, v]) => /^\w{1,20}$/.test(k) && Number.isFinite(+v) && +v > 0).map(([k, v]) => [k, +v])) : {},
     location: s("location", 40), birthday: s("birthday", 10), interests: s("interests", 80), nameColor: hex(s("nameColor", 7)),
     bubColor: hex(s("bubColor", 7)), bubText: hex(s("bubText", 7)), bubImg: im("bubImg"), textColor: hex(s("textColor", 7)),
     ...(d.vape && typeof d.vape === "object" ? { vape: cleanVape(d.vape) } : {}),
@@ -2626,7 +2629,7 @@ function openMini(name, anchor) {
   $("mDecBtn").hidden = !self; $("mDecBtn").onclick = () => { closeMini(); openDecor(); };
   $("mSwitch").hidden = !self; $("mSwitch").onclick = () => { closeMini(); openAcc(); };
   $("mStatus").textContent = p.status || ""; $("mDisplay").textContent = p.displayName || name;
-  $("mUser").textContent = p.archiveOf ? archName(p.archiveOf) : name; $("mPro").textContent = p.pronouns ? "• " + p.pronouns : ""; $("mGSn").textContent = window.__wcGS ? window.__wcGS.total(p.ach) : 0;
+  $("mUser").textContent = p.archiveOf ? archName(p.archiveOf) : name; $("mPro").textContent = p.pronouns ? "• " + p.pronouns : ""; $("mGSn").textContent = window.__wcGS ? window.__wcGS.total(p.ach, p.gsBonus) : 0;
   $("mBadges").replaceChildren(...(p.badges || []).map(b => mk("span", "bdg", bdLbl(b)))); $("mBadges").hidden = !(p.badges || []).length;
   $("mBio").textContent = bioPlain(p.bio); $("mBio").hidden = !p.bio; paintAct($("mAct"), name); $("mFull").hidden = (p.bio || "").length < 90;
   $("mMut").hidden = true; $("mRevAv").replaceChildren();
@@ -4167,10 +4170,62 @@ A("mp100","📻","jukebox","play 100 songs in the music player.","music",st("mp3
 A("bdg6","🎖️","badge hoarder","fill all 6 badge slots on your profile.","profile",()=>(me.badges||[]).length,6),
 A("web","🌐","linked up","add both a website and a github to your profile.","profile",()=>[me.website,me.github].filter(Boolean).length,2)
 ];
+
+/* ---- bonus achievements: grouped by stat, each tier has its own gamerscore ---- */
+const GPX={};
+const GRP=(p,ico,cat,cur,tpl,rows)=>rows.forEach(([goal,nm,pts,i2])=>{const id="x"+p+goal;AC.push(A(id,i2||ico,nm,tpl(goal),cat,cur,goal));GPX[id]=pts});
+const SEC=(id,ico,nm,how,cat,f,pts)=>{AC.push(A(id,ico,nm,how,cat,()=>f()?1:0,1,1));GPX[id]=pts};
+const N=x=>x.toLocaleString();
+GRP("m","💬","chatting",mc,g=>`send ${N(g)} messages in total.`,[[10,"warming up",10],[25,"quarter century",10],[50,"half a hundred",15],[250,"chatterbox",25,"🗨️"],[750,"talkative",50],[2500,"motormouth",75,"🎤"],[7500,"no off switch",100],[15000,"touch grass maybe",150,"🌿"],[25000,"living here now",200,"🏠"],[50000,"the voice of wolfchat",300,"📡"],[100000,"messages beyond count",500,"♾️"]]);
+GRP("gif","🎞️","chatting",st("gif"),g=>`send ${N(g)} gifs.`,[[5,"gif curious",10],[10,"gif enjoyer",15],[50,"gif addict",50],[100,"gif archivist",75,"🗃️"],[250,"gif overlord",125],[500,"the gif whisperer",200,"🧙"]]);
+GRP("long","📝","chatting",st("long"),g=>`send ${N(g)} messages that are 250+ characters long.`,[[5,"paragraph person",15],[25,"author",40,"📖"],[100,"novelist",100,"📚"]]);
+GRP("link","🔗","chatting",st("link"),g=>`post links in ${N(g)} messages.`,[[5,"link dropper",15],[25,"curator",40,"🧷"],[100,"the internet's librarian",100,"🏛️"]]);
+GRP("caps","🔊","chatting",st("caps"),g=>`send ${N(g)} all caps messages (10+ letters).`,[[5,"raising my voice",15],[25,"LOUD",40,"📣"],[100,"CAN'T STOP WON'T STOP",100,"🚨"]]);
+GRP("mid","🌑","chatting",st("mid"),g=>`send ${N(g)} messages between midnight and 12:59 am.`,[[5,"up past bedtime",15],[25,"night shift",40,"🌃"],[100,"vampire hours",100,"🧛"]]);
+GRP("owl","🦉","chatting",st("owl"),g=>`send ${N(g)} messages between 2:00 and 4:59 am.`,[[5,"insomniac",15],[25,"why are you awake",40,"🥱"],[100,"sleep is a myth",100,"☕"]]);
+GRP("early","🐦","chatting",st("early"),g=>`send ${N(g)} messages between 5:00 and 7:59 am.`,[[5,"morning person?",15],[25,"sunrise club",40,"🌅"],[100,"the rooster",100,"🐓"]]);
+GRP("wknd","🏖️","chatting",st("wknd"),g=>`send ${N(g)} messages on weekends.`,[[10,"weekend regular",15],[50,"no days off",40,"🛋️"],[250,"weekend resident",100,"🏝️"]]);
+GRP("react","😂","chatting",st("react"),g=>`react to ${N(g)} messages.`,[[10,"emoji enjoyer",15],[100,"reaction fiend",50,"🤩"],[250,"emoji machine",100],[500,"reaction royalty",150,"🎭"],[1000,"a reaction for everything",250,"🎆"]]);
+GRP("ment","🔔","social",st("ment"),g=>`mention people with @ in ${N(g)} messages.`,[[5,"name dropper",15],[50,"town crier",50,"📯"],[100,"everyone knows your @",75],[250,"the pinger",150,"📍"]]);
+GRP("fr","🤝","social",fc,g=>`have ${g} friends.`,[[2,"two's company",15],[3,"trio",20,"🎳"],[20,"popular",100,"🌟"],[25,"the whole school",150,"🏫"]]);
+GRP("rv","✍️","social",st("rv"),g=>`leave reviews on ${g} profiles.`,[[3,"honest opinion",15],[10,"reviewer",40,"🧐"],[25,"trusted critic",75,"🎞️"],[50,"the final word",150,"⚖️"]]);
+GRP("dmc","✉️","social",st("dmc"),g=>`send ${N(g)} messages in dms or group chats.`,[[10,"slid into the dms",10],[25,"group chat gremlin",15,"👥"],[100,"best friend energy",40,"💞"],[250,"voicemail but text",75],[1000,"dm legend",125,"💌"],[2500,"inseparable",200,"🔗"],[5000,"pen pal for life",300,"📮"]]);
+GRP("lv","⭐","levels & streaks",lv,g=>`reach level ${g}.`,[[2,"level up!",10],[3,"getting somewhere",10],[15,"fifteen",40,"🎯"],[25,"quarter of the way to 100",60,"🔱"],[40,"veteran",125,"🛡️"],[60,"elite",200,"💠"],[75,"three quarters",250,"🧿"],[100,"level 100",400,"🏆"]]);
+GRP("sk","🔥","levels & streaks",sk,g=>`open wolfchat ${g} days in a row.`,[[2,"back again",10],[5,"work week",15],[10,"ten days",25,"🔟"],[21,"habit formed",40,"🧠"],[45,"six weeks",75,"📆"],[75,"seventy five hard",125,"💪"],[150,"five months strong",200,"🏔️"],[200,"two hundred",300,"🌌"],[365,"one whole year",500,"🎇"]]);
+GRP("vet","🏠","levels & streaks",dys,g=>`be a member for ${g} days.`,[[7,"one week in",10],[14,"two weeks in",15],[60,"two months",30,"🗓️"],[180,"half a year",75,"🍂"],[500,"seasoned",150,"🍷"],[730,"two years",250,"🕰️"],[1000,"a thousand days",400,"🏺"]]);
+const COINS=()=>me.coins||0;
+GRP("coin","💰","coins",COINS,g=>`hold ${N(g)} coins at once.`,[[2500,"pocket change",10],[5000,"saving up",15],[25000,"comfortable",25,"💵"],[50000,"rich-ish",40],[250000,"high roller",75,"🎩"],[500000,"half a million",125],[5e6,"tycoon",200,"🏰"],[1e7,"ten million",300],[1e8,"hundred millionaire",400,"🪙"],[1e9,"billionaire",600,"🌍"]]);
+GRP("shop","🛍️","coins",st("shop"),g=>`buy ${g} things in the store.`,[[3,"browsing",15],[25,"loyal customer",50,"🏷️"],[50,"shopaholic",75],[100,"the store owns you",125,"🏬"]]);
+GRP("arc","🎮","games & quests",st("arc"),g=>`finish ${N(g)} arcade games.`,[[5,"warm up round",10],[25,"getting good",20],[75,"arcade rat",40,"🕹️"],[200,"high scorer",100],[500,"no life (affectionate)",200,"👾"],[1000,"insert coin forever",350,"🪙"]]);
+GRP("q","🧭","games & quests",st("q"),g=>`claim ${g} daily quests.`,[[1,"first quest",10],[10,"quest hunter",15],[15,"quest enjoyer",25],[75,"adventurer",60,"🗺️"],[150,"quest master",125],[250,"questing is life",175,"⚔️"],[365,"a quest a day",250],[500,"the chosen one",350,"🐉"]]);
+GRP("perf","✅","games & quests",st("perf"),g=>`have ${g} perfect quest days.`,[[3,"on a roll",20],[15,"consistent",50,"📈"],[30,"a perfect month",100,"🌙"],[50,"flawless",150],[100,"a hundred perfect days",250,"💎"]]);
+GRP("poll","📊","games & quests",st("poll"),g=>`post ${g} polls.`,[[2,"two polls",10],[10,"survey time",25,"🗳️"],[50,"census taker",75],[100,"democracy enjoyer",150,"🏛️"]]);
+GRP("tv","🧠","games & quests",st("tv"),g=>`win ${g} trivia rounds.`,[[2,"quick thinker",10],[3,"hat trick",15,"🎩"],[15,"know it all",50],[50,"quiz show contestant",200,"📺"],[100,"walking encyclopedia",350,"📚"]]);
+GRP("mp","🎧","music",st("mp3"),g=>`play ${N(g)} songs in the music player.`,[[5,"first playlist",10],[10,"on repeat",10],[50,"audiophile",35,"🎚️"],[250,"dj",100,"🎛️"],[500,"radio host",150,"📻"],[1000,"a thousand tracks",250,"💿"]]);
+GRP("bdg","🎖️","profile",()=>(me.badges||[]).length,g=>`add ${g} badge${g>1?"s":""} to your profile.`,[[1,"first badge",10],[2,"a pair",10],[4,"collecting",20],[5,"almost full",30]]);
+const MEF=k=>()=>me[k]?1:0;
+[["pfp","🖼️","face reveal","give your profile a picture.",10],["banner","🌄","scenery","give your profile a banner.",10],["bio","📜","tell me about yourself","write a bio.",10],["status","💭","status update","set a status.",10],["website","🌐","personal site","add a website to your profile.",15],["github","🐙","open source energy","add a github to your profile.",15]].forEach(([k,i,n,h,p])=>{AC.push(A("xp_"+k,i,n,h,"profile",MEF(k),1));GPX["xp_"+k]=p});
+AC.push(A("xabout","🪪","all about me","fill in pronouns, location, birthday, interests and a favourite song.","profile",()=>["pronouns","location","birthday","interests","favSong"].filter(k=>me[k]).length,5));GPX.xabout=40;
+AC.push(A("xmain","🌟","main character","have a picture, banner, bio and all 6 badges.","profile",()=>[me.pfp,me.banner,me.bio,(me.badges||[]).length>=6].filter(Boolean).length,4));GPX.xmain=75;
+GRP("ach","🏅","profile",()=>(me.ach||[]).length,g=>`earn ${g} achievements.`,[[25,"collector",15],[50,"trophy shelf",40],[100,"trophy room",100,"🏆"],[150,"hall of fame",200],[200,"completionist",300,"💯"]]);
+SEC("xs777","🍀","lucky sevens","hold exactly 777 coins.","coins",()=>me.coins===777,77);
+SEC("xs1337","🕶️","elite","hold exactly 1,337 coins.","coins",()=>me.coins===1337,133);
+SEC("xs404","🔍","coins not found","hold exactly 404 coins.","coins",()=>me.coins===404,40);
+SEC("xs6969","😏","nice","hold exactly 6,969 coins.","coins",()=>me.coins===6969,69);
+SEC("xs420","🌿","blaze it (a message count)","send exactly 420 messages.","chatting",()=>mc()===420,42);
+SEC("xs666","😈","devil's number","send exactly 666 messages.","chatting",()=>mc()===666,66);
+SEC("xs1234","🔢","counting up","send exactly 1,234 messages.","chatting",()=>mc()===1234,123);
+SEC("xs69","🔥","nice streak","reach a 69 day streak.","levels & streaks",()=>sk()===69,69);
+SEC("xl42","🌌","the answer","be exactly level 42.","levels & streaks",()=>lv()===42,42);
+SEC("xs7f","🎰","lucky seven friends","have exactly 7 friends.","social",()=>fc()===7,77);
+SEC("xnosleep","😵","no sleep","send messages in both the 2am and the 5am windows.","chatting",()=>(S.owl||0)>0&&(S.early||0)>0,60);
+SEC("xnight","🦇","batman","earn night owl, witching hour and early bird.","chatting",()=>(S.owl||0)>0&&(S.mid||0)>0&&(S.early||0)>0,100);
+SEC("xpg","🎂","everything everywhere","send a gif, a link, an @ mention and a reaction.","chatting",()=>[S.gif,S.link,S.ment,S.react].every(v=>(v||0)>0),50);
 function chk(){if(!me)return;me.achT=me.achT||{};let n=0;AC.forEach(([id,i,nm,f])=>{if(!(me.ach||[]).includes(id)&&!(window.__admBlock&&window.__admBlock.has(id))&&f()){me.ach=[...(me.ach||[]),id];me.achT[id]=Date.now();n=1;window.__xaShow?.(nm,id)||toast(`${i} achievement: ${nm}`,3500)}});if(n){update(ref(db,"profiles/"+me.name),{ach:me.ach,achT:me.achT}).catch(()=>{});localStorage.setItem(PKEY,JSON.stringify(me));try{if($("tab-achv").classList.contains("active"))drawAch()}catch{}}}
+Object.assign(GPX,{c10k:200,s100:250,vet365:200,rich1m:500,l50:250,l30:100,s60:150,gm100:100,q100:150,tv25:150,c5k:150,rich100:100,mp100:75,poll25:50,perf7:75,bdg6:50,fr10:50});
 const GRARE=new Set(["c1k","c5k","l20","s30","rich100","gm50","q25","tv5"]);
-const gpts=id=>{if(GRARE.has(id))return 100;const a=AC.find(x=>x[0]===id);return a&&a[8]?50:25};
-const gtot=arr=>[...new Set(arr||[])].reduce((t,id)=>t+(AC.some(a=>a[0]===id)?gpts(id):0),0);
+const gpts=id=>{if(GPX[id]!=null)return GPX[id];if(GRARE.has(id))return 100;const a=AC.find(x=>x[0]===id);return a&&a[8]?50:25};
+const gtot=(arr,b)=>[...new Set(arr||[])].reduce((t,id)=>t+(AC.some(a=>a[0]===id)?gpts(id):0),0)+(Math.floor(+b)||0);
 const gmax=()=>AC.reduce((t,a)=>t+gpts(a[0]),0);
 window.__wcGS={pts:gpts,total:gtot,max:gmax,rare:id=>GRARE.has(id)};
 window.__wcChk=chk;window.__wcAC=AC;window.__wcACAT=ACAT;window.__wcDrawAch=drawAch;window.__wcStat=(k,n=1)=>{S[k]=(S[k]||0)+n;svS();chk()};setInterval(()=>{try{chk()}catch{}},30000);
@@ -4185,7 +4240,7 @@ const accard=(a,got,t)=>{const [,i,n,,how,,cur,goal,sec]=a,c=cur(),p=Math.min(1,
   const sub=got?`<small title="${t?esc(fmtT(t)):""}">${t?"earned "+esc(fmtT(t)):"earned earlier (the date wasn't recorded)"}</small>`:(goal>1?`<small>${Math.min(c,goal).toLocaleString()} / ${goal.toLocaleString()}</small><div class="apb"><i style="width:${p*100}%"></i></div>`:`<small>not yet</small>`);
   return mk("div","ach "+(got?"done":"lock"),`<div class="ai">${i}</div><div class="at"><b>${esc(n)}</b><small>${esc(how)}</small>${sub}</div><div class="gsc${got?" got":""}">G ${gpts(a[0])}</div>`)};
 function drawAch(){const b=$("achBody");if(!b||!me)return;b.replaceChildren();const have=new Set(me.ach||[]),T=me.achT||{},n=AC.filter(a=>have.has(a[0])).length;
-  b.append(mk("div","achh",`<h3 style="margin:0">achievements</h3><span>${n} / ${AC.length} earned · G ${gtot(me.ach)} / ${gmax()}</span>`));
+  b.append(mk("div","achh",`<h3 style="margin:0">achievements</h3><span>${n} / ${AC.length} earned · G ${gtot(me.ach,me.gsBonus)} / ${gmax()}</span>`));
   const bar=mk("div","apb",`<i style="width:${n/AC.length*100}%"></i>`);bar.style.cssText="height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden";b.append(bar);
   {const rows=[];Object.entries(profiles||{}).forEach(([u,p])=>Object.entries(p?.achT||{}).forEach(([id,t])=>{const a=AC.find(x=>x[0]===id);if(a&&+t)rows.push([u,a,+t])}));rows.sort((x,y)=>y[2]-x[2]);
     const ago=t=>{const s=(Date.now()-t)/1e3;return s<60?"just now":s<3600?Math.floor(s/60)+"m ago":s<86400?Math.floor(s/3600)+"h ago":Math.floor(s/86400)+"d ago"};
@@ -4200,7 +4255,7 @@ function drawAch(){const b=$("achBody");if(!b||!me)return;b.replaceChildren();co
 document.querySelector(".tabs").addEventListener("click",e=>{const t=e.target.closest(".tab");if(t&&t.dataset.tab==="achv")drawAch()});
 function drawPAch(){const c=pCtx,self=c.name===me.name,p=self?me:c.p,body=$("pBody"),T=p.achT||{};body.replaceChildren();
   const rows=(p.ach||[]).map(id=>AC.find(a=>a[0]===id)).filter(Boolean).map(a=>[a,+T[a[0]]||0]).sort((x,y)=>(y[1]||0)-(x[1]||0));
-  body.append(mk("div","achh",`<b>${rows.length} of ${AC.length} earned · G ${gtot(p.ach)}</b>`));
+  body.append(mk("div","achh",`<b>${rows.length} of ${AC.length} earned · G ${gtot(p.ach,p.gsBonus)}</b>`));
   if(!rows.length)body.append(mk("div","",`<span style="opacity:.6">${self?"no achievements yet. see settings › achievements for how to earn them.":"no achievements yet."}</span>`));
   rows.forEach(([a,t])=>body.append(accard(a,true,t)));
   if(self&&rows.length)body.append(mk("div","",`<small style="opacity:.55">the full list and how to earn the rest is in settings › achievements.</small>`));
@@ -5376,12 +5431,13 @@ async function moderationSendCheck(text) {
    write also updates profiles/<user> straight away. adminPatch/<user>/block lists the
    achievements an admin locked, so the auto-earn check doesn't hand them straight back.
    ===================================================================== */
+const ADM_GS = [-1e7, 1e9];
 const ADM_LIM = { xp: 1e8, streak: 1e5, coins: 1e15, messageCount: 1e9 };
 const admLvl = x => Math.floor(Math.sqrt((x || 0) / 40)) + 1;        // same curve as lvl()
 const admXpFor = l => 40 * (l - 1) * (l - 1);                        // first xp of level l
 const admName = s => String(s || "").trim().toLowerCase();
 const admInt = (v, max) => { if (v === "" || v == null) return null; const n = Math.floor(+v); return Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : null; };
-const admIds = v => (Array.isArray(v) ? v : Object.values(v || {})).map(String).filter(i => /^\w{1,20}$/.test(i)).slice(0, 150);
+const admIds = v => (Array.isArray(v) ? v : Object.values(v || {})).map(String).filter(i => /^\w{1,20}$/.test(i)).slice(0, 600);
 const admKey = () => "wc_adm_" + ACTIVE;
 const admSelf = t => admName(t) === admName(me && me.name);
 const admP = t => admSelf(t) ? me : profiles[t];
@@ -5391,6 +5447,7 @@ window.__admBlock = new Set();
 function admClean(x) {
   const o = {}; if (!x || typeof x !== "object") return o;
   ["xp", "streak", "coins", "messageCount"].forEach(k => { const v = admInt(x[k], ADM_LIM[k]); if (v != null) o[k] = v; });
+  if (x.gsBonus !== undefined && Number.isFinite(+x.gsBonus)) o.gsBonus = Math.max(ADM_GS[0], Math.min(ADM_GS[1], Math.floor(+x.gsBonus)));
   if (typeof x.joinDate === "string" && !isNaN(Date.parse(x.joinDate))) o.joinDate = x.joinDate.slice(0, 40);
   if (x.badges !== undefined) o.badges = (Array.isArray(x.badges) ? x.badges : Object.values(x.badges || {})).map(b => String(b).slice(0, 32)).slice(0, 6);
   if (x.ach && typeof x.ach === "object") { o.give = admIds(x.ach.add); o.take = admIds(x.ach.del); }
@@ -5398,12 +5455,12 @@ function admClean(x) {
 }
 async function admApply(p) {
   const c = admClean(p);
-  ["xp", "streak", "messageCount", "joinDate", "badges"].forEach(k => { if (c[k] !== undefined) me[k] = c[k]; });
+  ["xp", "streak", "messageCount", "joinDate", "badges", "gsBonus"].forEach(k => { if (c[k] !== undefined) me[k] = c[k]; });
   if ((c.give && c.give.length) || (c.take && c.take.length)) {
     const have = new Set(me.ach || []), T = { ...(me.achT || {}) };
     (c.give || []).forEach(i => { have.add(i); T[i] = T[i] || Date.now(); });
     (c.take || []).forEach(i => { have.delete(i); delete T[i]; });
-    me.ach = [...have].slice(0, 150); me.achT = T;
+    me.ach = [...have].slice(0, 600); me.achT = T;
   }
   await pushProfile();
   if (c.coins !== undefined) window.__setCoins(c.coins);
@@ -5427,7 +5484,7 @@ function admWatch() {
 /* ---- admin side: send a patch ---- */
 function admDirect(key, p) {        // what to also write onto profiles/<user> right now
   const d = {}, c = admClean(p), cur = profiles[key] || {};
-  ["xp", "streak", "coins", "messageCount", "joinDate", "badges"].forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
+  ["xp", "streak", "coins", "messageCount", "joinDate", "badges", "gsBonus"].forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
   if ((c.give && c.give.length) || (c.take && c.take.length)) {
     const have = new Set(admIds(cur.ach)), T = { ...(cur.achT || {}) };
     c.give.forEach(i => { have.add(i); T[i] = T[i] || Date.now(); }); c.take.forEach(i => { have.delete(i); delete T[i]; });
@@ -5455,7 +5512,7 @@ const admSay = t => { $("admStatus").textContent = t; };
 const admInfoText = t => {
   const p = admP(t); if (!p) return "profile not found";
   const x = +p.xp || 0;
-  return `@${t} · level ${admLvl(x)} · ${x.toLocaleString()} xp · 🔥 ${+p.streak || 0} streak · 🪙 ${(+p.coins || 0).toLocaleString()} · ${(+p.messageCount || 0).toLocaleString()} messages · ${admIds(p.ach).length} achievements`;
+  return `@${t} · level ${admLvl(x)} · ${x.toLocaleString()} xp · 🔥 ${+p.streak || 0} streak · 🪙 ${(+p.coins || 0).toLocaleString()} · ${(+p.messageCount || 0).toLocaleString()} messages · ${admIds(p.ach).length} achievements · G ${window.__wcGS ? window.__wcGS.total(p.ach, p.gsBonus) : 0}`;
 };
 function admDrawAch() {
   const box = $("admAch"), AC = window.__wcAC || [], bl = new Set(admBlock); box.replaceChildren();
@@ -5475,6 +5532,7 @@ function admDrawAch() {
 function admFill() {
   const p = admP(admT) || {}, x = +p.xp || 0;
   $("admLvl").value = admLvl(x); $("admXp").value = x; $("admStreak").value = +p.streak || 0; $("admCoins").value = +p.coins || 0;
+  $("admGs").value = window.__wcGS ? window.__wcGS.total(p.ach, p.gsBonus) : 0; $("admGsHint").textContent = "achievement points: " + (window.__wcGS ? window.__wcGS.total(p.ach, 0) : 0) + " · bonus: " + (Math.floor(+p.gsBonus) || 0);
   $("admMsgs").value = +p.messageCount || 0; $("admJoin").value = String(p.joinDate || "").slice(0, 10);
   $("admBadges").value = (Array.isArray(p.badges) ? p.badges : Object.values(p.badges || {})).join(", ");
   admHave = new Set(admIds(p.ach)); admDrawAch();
@@ -5527,6 +5585,7 @@ function admInit() {
     num("xp", "admXp", +p.xp || 0, "xp"); num("streak", "admStreak", +p.streak || 0, "streak");
     num("coins", "admCoins", +p.coins || 0, "coins"); num("messageCount", "admMsgs", +p.messageCount || 0, "messages");
     if (patch.xp !== undefined) parts[parts.findIndex(x => x.startsWith("xp "))] = `level ${admLvl(patch.xp)} (${patch.xp.toLocaleString()} xp)`;
+    { const raw = $("admGs").value; if (raw !== "" && window.__wcGS) { const want = Math.floor(+raw), have = window.__wcGS.total(p.ach, p.gsBonus); if (Number.isFinite(want) && want !== have) { patch.gsBonus = Math.max(ADM_GS[0], Math.min(ADM_GS[1], want - window.__wcGS.total(p.ach, 0))); parts.push("gamerscore " + want.toLocaleString()); } } }
     const j = $("admJoin").value; if (j && j !== String(p.joinDate || "").slice(0, 10)) { patch.joinDate = j + "T12:00:00.000Z"; parts.push("member since " + j); }
     const bd = $("admBadges").value.split(",").map(x => x.trim().slice(0, 32)).filter(Boolean).slice(0, 6);
     const curBd = (Array.isArray(p.badges) ? p.badges : Object.values(p.badges || {})).join(", ");
