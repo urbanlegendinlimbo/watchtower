@@ -1879,10 +1879,33 @@ function setReply(key, m) {
 }
 $("replyX").onclick = () => { replyTo = null; $("replyBar").hidden = true; };
 async function pinJump(k) {
-  const find = () => chat.querySelector(`.message[data-key="${k}"]`); $("pinList").classList.remove("open");
+  const find = () => chat.querySelector(`.message[data-key="${k}"]`);
+  $("pinList").classList.remove("open");
+  const gen = roomGen, targetRoom = room?.path;
   let el = find();
-  if (!el) { toast("looking for that message…", 1500); for (let i = 0; i < 40 && !el && !oldDone; i++) { await loadOlder(); el = find(); } }
-  if (!el) return toast("couldn't find that message (it may have been deleted)", 3500);
+  // Verify the exact pinned record independently. A missing item in the rendered
+  // window is not evidence that the database record was deleted.
+  if (!el) {
+    toast("looking for that message…", 1500);
+    try {
+      const snap = await get(ref(db, `${targetRoom}/${k}`));
+      if (gen !== roomGen) return;
+      if (!snap.exists()) return toast("that pinned message is not present at its saved database key", 4000);
+    } catch (e) {
+      console.error("[pins] direct message lookup failed", e);
+      return toast("couldn't check that pinned message; check your connection and database rules", 4000);
+    }
+    // Keep paging until the key is rendered, the database history is exhausted,
+    // the room changes, or a page request fails. No arbitrary page-count limit.
+    while (!el && !oldDone && gen === roomGen) {
+      const before = oldKey;
+      const advanced = await loadOlder();
+      if (gen !== roomGen) return;
+      el = find();
+      if (!el && (!advanced || oldKey === before)) break;
+    }
+  }
+  if (!el) return toast("the pinned message exists, but it could not be rendered in this room", 4000);
   try { if (sb.classList.contains("on")) openSearch(false); } catch {}
   el.scrollIntoView({ behavior: "smooth", block: "center" });
   el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2000);
@@ -2031,32 +2054,47 @@ let roomGen = 0, oldDone = false, oldKey = null, oldP = null;
 chat.style.overflowAnchor = "none";
 function loadOlder() {
   if (oldP) return oldP;
-  if (oldDone || !room || room.archive || room.cbox || !room.path || !loaded) return Promise.resolve();
+  if (oldDone || !room || room.archive || room.cbox || !room.path || !loaded) return Promise.resolve(false);
   const first = chat.querySelector(".message[data-key]");
-  if (oldKey == null) { if (!first) return Promise.resolve(); oldKey = first.dataset.key; }
-  const gen = roomGen;
+  if (oldKey == null) { if (!first) return Promise.resolve(false); oldKey = first.dataset.key; }
+  const gen = roomGen, beforeKey = oldKey;
   const ind = chat.querySelector(".oldstat") || div("oldstat");
-  ind.style.cssText = "text-align:center;font-size:10px;opacity:.6;padding:6px 0 12px"; ind.textContent = "loading older messages…"; chat.prepend(ind);
+  ind.style.cssText = "text-align:center;font-size:10px;opacity:.6;padding:6px 0 12px";
+  ind.textContent = "loading older messages…"; chat.prepend(ind);
   oldP = (async () => {
     try {
-      const s = await get(query(ref(db, room.path), orderByKey(), endBefore(oldKey), limitToLast(50)));
-      if (gen !== roomGen) return;
+      const s = await get(query(ref(db, room.path), orderByKey(), endBefore(beforeKey), limitToLast(50)));
+      if (gen !== roomGen) return false;
       const rows = []; s.forEach(c => { rows.push([c.key, c.val()]); });
-      if (!rows.length) { oldDone = true; ind.textContent = "No more messages"; return; }
-      oldKey = rows[0][0]; if (rows.length < 50) oldDone = true;
+      if (!rows.length) { oldDone = true; ind.textContent = "No more messages"; return false; }
+      const nextKey = rows[0][0];
+      if (!nextKey || nextKey === beforeKey) {
+        console.warn("[history] pagination cursor did not advance", { beforeKey, nextKey });
+        oldDone = true; ind.textContent = "History cursor reached its end"; return false;
+      }
+      oldKey = nextKey;
+      if (rows.length < 50) oldDone = true;
       const h0 = chat.scrollHeight, t0 = chat.scrollTop, oldFirst = chat.querySelector(".message[data-key]");
       const frag = document.createDocumentFragment(), wasLoaded = loaded;
       chat.append = (...n) => frag.append(...n); loaded = false; window.__wcPrepend = true;
       try { rows.forEach(([k, m]) => { if (m && m.name) { msgs[k] = m; addMessage(k, m); } }); }
       finally { delete chat.append; loaded = wasLoaded; window.__wcPrepend = false; }
       chat.insertBefore(frag, ind.nextSibling);
-      chat.scrollTop = t0 + (chat.scrollHeight - h0);      // restore immediately so nothing flashes
-      await new Promise(r => setTimeout(r, 0));            // let the day-divider observer run first
-      if (oldFirst) { const pv = oldFirst.previousElementSibling, pm = pv && pv.previousElementSibling;
-        if (pv && pv.classList.contains("dday") && pm && pm.classList.contains("message") && new Date(msgs[pm.dataset.key]?.ts).toDateString() === new Date(msgs[oldFirst.dataset.key]?.ts).toDateString()) pv.remove(); }
+      chat.scrollTop = t0 + (chat.scrollHeight - h0);
+      await new Promise(r => setTimeout(r, 0));
+      if (gen !== roomGen) return false;
+      if (oldFirst) {
+        const pv = oldFirst.previousElementSibling, pm = pv && pv.previousElementSibling;
+        if (pv && pv.classList.contains("dday") && pm && pm.classList.contains("message") && new Date(msgs[pm.dataset.key]?.ts).toDateString() === new Date(msgs[oldFirst.dataset.key]?.ts).toDateString()) pv.remove();
+      }
       chat.scrollTop = t0 + (chat.scrollHeight - h0);
       if (oldDone) ind.textContent = "No more messages"; else ind.remove();
-    } catch (e) { console.error(e); ind.remove(); toast("couldn't load older messages", 3000); }
+      return true;
+    } catch (e) {
+      console.error("[history] couldn't load older messages", e);
+      ind.remove(); toast("couldn't load older messages; check your connection and database rules", 3500);
+      return false;
+    }
   })().finally(() => { oldP = null; });
   return oldP;
 }
