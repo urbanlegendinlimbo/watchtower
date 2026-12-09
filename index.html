@@ -640,6 +640,14 @@ body.cboxRoom .avatar,body.cboxRoom .avw{border-radius:0!important}body.cboxRoom
     <h3 style="margin-top:20px">rich presence</h3>
     <div class="box">friends see what you're playing (arcade, embeds, the single-file launcher, table + casino games) and what you're listening to in the mp3 player, on your profile and in the friends list.</div>
     <button class="wide" id="actBtn"></button>
+    <h3 style="margin-top:20px">listenbrainz</h3>
+    <div class="box" id="lbBox"></div>
+    <div id="lbOff">
+      <label>user token <span style="opacity:.6">(listenbrainz.org/settings)</span></label>
+      <input type="password" id="lbTok" placeholder="paste your token" autocomplete="off">
+      <button class="wide" id="lbConn">connect listenbrainz</button>
+    </div>
+    <div id="lbOn" hidden><button class="wide" id="lbDisc">disconnect</button></div>
     <h3 style="margin-top:20px">audio reactive background</h3>
     <div class="row"><button id="audMic">microphone</button><button id="audSys">device audio</button></div>
     <button class="wide" id="audOff">turn off</button>
@@ -2264,19 +2272,20 @@ let myStatus = localStorage.getItem("wc_status"); if (!ST[myStatus]) myStatus = 
 let presRef = null;
 /* ---------- rich presence: activity/<name> = { game:{n,d}, music:{n,d}, ts } ---------- */
 let acts = {}, actRef = null, actShare = localStorage.getItem("wc_act") !== "0", pushT = 0, cmdT = 0;
-const mineAct = { arc: null, tbl: null, cmd: null, mus: null }; // arc = arcade/embed, tbl = table game, cmd = solo command, mus = mp3 player
+const mineAct = { arc: null, tbl: null, cmd: null, mus: null, lb: null }; // arc = arcade/embed, tbl = table game, cmd = solo command, mus = mp3 player
 const cutA = (s, n) => String(s ?? "").slice(0, n);
 const myGame = () => mineAct.arc || mineAct.tbl || mineAct.cmd;
 function pushActivity(now) {
   clearTimeout(pushT);
   if (!now) { pushT = setTimeout(() => pushActivity(true), 400); return; }
   if (!actRef) return;
-  const g = myGame(), m = mineAct.mus, on = actShare && myStatus !== "invisible" && (g || m);
+  const g = myGame(), m = mineAct.mus || mineAct.lb, on = actShare && myStatus !== "invisible" && (g || m);
   const q = on ? set(actRef, { ...(g && { game: g }), ...(m && { music: m }), ts: Date.now() }) : remove(actRef);
   q.catch(() => { if (!pushActivity.warned) { pushActivity.warned = 1; toast("couldn't share activity (add a rule for \"activity\" in your firebase database rules)", 4500); } });
 }
+const COV_OK = c => typeof c === "string" && ((/^data:image\/jpeg;base64,/.test(c) && c.length < 14000) || /^https:\/\/(coverartarchive\.org|archive\.org|[a-z0-9.-]+\.archive\.org|is\d+-ssl\.mzstatic\.com)\/[^\s"'<>]{1,300}$/.test(c));
 function setAct(slot, v) {
-  const n = v ? { n: cutA(v.n, 60), ...(v.d ? { d: cutA(v.d, 60) } : {}), ...(typeof v.c === "string" && /^data:image\/jpeg;base64,/.test(v.c) && v.c.length < 14000 ? { c: v.c } : {}) } : null;
+  const n = v ? { n: cutA(v.n, 60), ...(v.d ? { d: cutA(v.d, 60) } : {}), ...(COV_OK(v.c) ? { c: v.c } : {}) } : null;
   if (JSON.stringify(mineAct[slot]) === JSON.stringify(n)) return;
   mineAct[slot] = n; pushActivity(); if (me) paintUbar();
 }
@@ -2295,6 +2304,74 @@ function paintActs() {
 const paintActBtn = () => { $("actBtn").textContent = "share activity: " + (actShare ? "on" : "off"); };
 $("actBtn").onclick = () => { actShare = !actShare; localStorage.setItem("wc_act", actShare ? "1" : "0"); paintActBtn(); pushActivity(true); if (me) paintUbar(); toast(actShare ? "activity visible to friends" : "activity hidden"); };
 paintActBtn();
+
+/* ---------- listenbrainz: shows what you're scrobbling as your music activity ---------- */
+const LB_KEY = "wc_lb" + (ACTIVE === "main" ? "" : "_" + ACTIVE), LB_API = "https://api.listenbrainz.org/1";
+let lbUser = localStorage.getItem(LB_KEY) || "", lbT = 0, lbCov = {}, lbKey = "";
+const lbMsg = t => { $("lbBox").textContent = t; };
+function lbPaint() {
+  $("lbOff").hidden = !!lbUser; $("lbOn").hidden = !lbUser;
+  if (!lbUser) lbMsg("connect your account and the song you're listening to shows up in your activity, on your profile and in the friends list. only your username is saved here, never the token.");
+}
+const lbJpg = url => new Promise(res => {
+  const i = new Image(); i.crossOrigin = "anonymous";
+  i.onload = () => { try { const c = document.createElement("canvas"); c.width = c.height = 96; const m = Math.min(i.width, i.height); c.getContext("2d").drawImage(i, (i.width - m) / 2, (i.height - m) / 2, m, m, 0, 0, 96, 96); res(c.toDataURL("image/jpeg", .7)); } catch { res(""); } };
+  i.onerror = () => res(""); i.src = url;
+});
+const lbJson = async url => { try { return await (await fetch(url)).json(); } catch { return null; } };
+async function lbCover(t) { // same art listenbrainz shows: take the ids from your own recent listens, else look them up
+  const enc = encodeURIComponent, tm = x => x?.track_metadata;
+  let mp = t.mbid_mapping, rel = t.additional_info?.release_mbid || mp?.release_mbid || "", caa = mp?.caa_id || 0, crel = mp?.caa_release_mbid || rel;
+  if (!caa && !rel) {
+    const r = await lbJson(`${LB_API}/user/${enc(lbUser)}/listens?count=30`);
+    const h = r?.payload?.listens?.find(x => tm(x).track_name === t.track_name && tm(x).artist_name === t.artist_name && (tm(x).mbid_mapping?.caa_id || tm(x).mbid_mapping?.release_mbid || tm(x).additional_info?.release_mbid));
+    mp = tm(h)?.mbid_mapping; rel = tm(h)?.additional_info?.release_mbid || mp?.release_mbid || ""; caa = mp?.caa_id || 0; crel = mp?.caa_release_mbid || rel;
+  }
+  if (!caa && !rel) {
+    const q = new URLSearchParams({ artist_name: t.artist_name || "", recording_name: t.track_name || "" });
+    if (t.release_name) q.set("release_name", t.release_name);
+    const m = await lbJson(`${LB_API}/metadata/lookup/?${q}`);
+    rel = m?.release_mbid || ""; caa = m?.caa_id || 0; crel = m?.caa_release_mbid || rel;
+  }
+  const urls = [];
+  if (caa && crel) urls.push(`https://archive.org/download/mbid-${crel}/mbid-${crel}-${caa}_thumb250.jpg`);
+  if (rel) urls.push(`https://coverartarchive.org/release/${rel}/front-250`);
+  const it = await lbJson("https://itunes.apple.com/search?" + new URLSearchParams({ term: `${t.artist_name || ""} ${t.track_name || ""}`, entity: "song", limit: "1" }));
+  const iu = it?.results?.[0]?.artworkUrl100; if (iu) urls.push(iu.replace(/\/\d+x\d+bb\./, "/200x200bb."));
+  for (const u of urls) { const c = await lbJpg(u); if (c) return c; } // small embedded copy when the browser allows it
+  return urls.find(COV_OK) || ""; // otherwise share the plain link; the profile page loads it as a normal image
+}
+async function lbPoll() {
+  clearTimeout(lbT); if (!lbUser) return;
+  try {
+    const u = encodeURIComponent(lbUser);
+    let l = (await (await fetch(`${LB_API}/user/${u}/playing-now`)).json())?.payload?.listens?.[0];
+    if (!l) { // some scrobblers skip "playing now": treat a listen from the last 5 minutes as current
+      const r = (await (await fetch(`${LB_API}/user/${u}/listens?count=1`)).json())?.payload?.listens?.[0];
+      if (r && r.listened_at > Date.now() / 1000 - 300) l = r;
+    }
+    const t = l?.track_metadata;
+    if (t?.track_name) {
+      const k = t.track_name + "|" + t.artist_name, n = { n: t.track_name, d: t.artist_name || "" };
+      lbMsg(`connected as ${lbUser}. now listening: ${t.track_name}${t.artist_name ? " \u2014 " + t.artist_name : ""}`);
+      lbKey = k; setAct("lb", { ...n, c: lbCov[k] || "" });
+      if (lbCov[k] === undefined) { lbCov[k] = null; lbCover(t).then(c => { lbCov[k] = c || undefined; if (c && lbKey === k && mineAct.lb) setAct("lb", { ...n, c }); }); }
+    } else { lbKey = ""; lbMsg(`connected as ${lbUser}. nothing playing right now.`); setAct("lb", null); }
+  } catch { lbMsg(`connected as ${lbUser}. couldn't reach listenbrainz, retrying.`); }
+  lbT = setTimeout(lbPoll, 30000);
+}
+$("lbConn").onclick = async () => {
+  const tok = $("lbTok").value.trim(); if (!tok) return toast("paste your listenbrainz token first");
+  $("lbConn").disabled = true;
+  try {
+    const r = await (await fetch(`${LB_API}/validate-token`, { headers: { Authorization: "Token " + tok } })).json();
+    if (!r.valid || !r.user_name) toast("that token isn't valid", 3000);
+    else { lbUser = r.user_name; localStorage.setItem(LB_KEY, lbUser); $("lbTok").value = ""; lbPaint(); lbPoll(); toast("listenbrainz connected ✅"); }
+  } catch { toast("couldn't reach listenbrainz", 3000); }
+  $("lbConn").disabled = false;
+};
+$("lbDisc").onclick = () => { clearTimeout(lbT); lbUser = ""; lbKey = ""; localStorage.removeItem(LB_KEY); setAct("lb", null); lbPaint(); toast("listenbrainz disconnected"); };
+lbPaint(); if (lbUser) lbPoll();
 // presence/<name>: true = online, "idle", "dnd"; node removed = offline (invisible looks the same to others)
 const stOf = u => {
   if (me && u === me.name) return myStatus === "invisible" ? "offline" : myStatus;
@@ -2307,7 +2384,7 @@ function paintUbar() {
   window.__paintCoins?.();
   $("ubAv").src = safeImg(me.pfp) || avatar(me.name);
   imgInto($("ubName"), me.displayName || me.name); setDecor($("ubDecor"), me.decor);
-  { const g = myGame(), m = mineAct.mus; $("ubSt").textContent = ST[myStatus][1] + (actShare && myStatus !== "invisible" ? (g ? " · 🎮 " + g.n : m ? " · 🎧 " + m.n : "") : ""); }
+  { const g = myGame(), m = mineAct.mus || mineAct.lb; $("ubSt").textContent = ST[myStatus][1] + (actShare && myStatus !== "invisible" ? (g ? " · 🎮 " + g.n : m ? " · 🎧 " + m.n : "") : ""); }
   $("ubDot").className = dotCls(me.name);
 }
 function paintMiniSt() {
@@ -2713,12 +2790,12 @@ function renderPTabs() {
       tt.style.width = "140px"; ar.style.width = "90px"; tx.append(tt, ar); w.append(cv, tx); d.append(w);
       requestAnimationFrame(() => { // skeleton for a beat, then the real thing
         if (!w.isConnected) return;
-        const src = typeof m.c === "string" && /^data:image\/jpeg;base64,/.test(m.c) ? m.c : "";
+        const src = COV_OK(m.c) ? m.c : "";
         const fill = () => {
-          tt.className = "tt"; tt.textContent = "🎵 " + m.n; tt.style.width = ""; ar.className = "ar"; ar.textContent = m.d || ""; ar.style.width = "";
+          tt.className = "tt"; tt.textContent = m.n; tt.style.width = ""; ar.className = "ar"; ar.textContent = m.d || ""; ar.style.width = "";
           if (!m.d) ar.remove();
-          if (!src) { cv.className = "cov ph"; cv.textContent = "♪"; return; }
-          const i = mk("img", "cov"); i.alt = ""; i.onload = () => cv.replaceWith(i); i.onerror = () => { cv.className = "cov ph"; cv.textContent = "♪"; }; i.src = src;
+          if (!src) { cv.className = "cov ph"; return; }
+          const i = mk("img", "cov"); i.alt = ""; i.onload = () => cv.replaceWith(i); i.onerror = () => { cv.className = "cov ph"; }; i.src = src;
         };
         setTimeout(fill, 250);
       });
