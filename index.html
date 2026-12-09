@@ -1896,21 +1896,36 @@ function archInject(P) {
 }
 const archName = n => "@" + n + " - archive";
 const archFmt = ts => new Date(+ts).toLocaleString([], { year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+const ARCH_NAMEK = ["name", "user", "username", "userName", "author", "sender", "from", "nick", "nickname", "displayName"], ARCH_TEXTK = ["text", "message", "msg", "content", "body"];
+function archFlat(k, m, depth) {   // one database child -> list of normalised messages (handles odd field names and one level of nesting)
+  if (typeof m === "string") return m.trim() ? [{ k, name: "unknown", text: m }] : [];
+  if (!m || typeof m !== "object" || Array.isArray(m)) return [];
+  let name = typeof m.name === "string" && m.name.trim() ? m.name : "";
+  if (!name) for (const x of ARCH_NAMEK) if (typeof m[x] === "string" && m[x].trim()) { name = m[x]; break; }
+  let text = typeof m.text === "string" ? m.text : null;
+  if (text == null) for (const x of ARCH_TEXTK) if (typeof m[x] === "string") { text = m[x]; break; }
+  if (name || text != null) return [{ ...m, k, name: String(name || "unknown"), text: text == null ? "" : text }];
+  if (depth >= 2) return [];
+  const out = []; for (const [k2, v] of Object.entries(m)) out.push(...archFlat(k + "/" + k2, v, depth + 1));
+  return out;
+}
 async function archLoad() {
   if (ARCH.data) return ARCH;
   if (ARCH.busy) return ARCH.busy;
   return ARCH.busy = (async () => {
-    const adb = getDatabase(initializeApp(ARCH_CFG, "wc_archive")), list = [], P = {}, PAGE = 60; let last = null;
+    const adb = getDatabase(initializeApp(ARCH_CFG, "wc_archive")), list = [], P = {}, PAGE = 100, seen = new Set(); let last = null;
+    try { const r = await fetch(ARCH_CFG.databaseURL + "/.json?shallow=true"); if (r.ok) console.log("[archive] top-level nodes in old database:", Object.keys(await r.json() || {})); } catch {}
     ARCH.n = 0;
     for (;;) { // read the old messages a page at a time so a huge database can't choke one big download
       const base = ref(adb, "messages"), q = last ? query(base, orderByKey(), startAfter(last), limitToFirst(PAGE)) : query(base, orderByKey(), limitToFirst(PAGE));
       const s = await Promise.race([get(q), new Promise((_, no) => setTimeout(() => no(new Error("timed out reading the old database after " + list.length + " messages")), 30000))]);
-      const page = []; s.forEach(c => { page.push([c.key, c.val()]); });
+      const page = []; s.forEach(c => { page.push([c.key, c.val()]); return false; });
       if (!page.length) break;
-      last = page[page.length - 1][0];
-      for (const [k, m] of page) if (m && typeof m === "object" && m.name) list.push({ k, ...m });
-      ARCH.n = list.length; console.log("[archive] loaded", list.length);
-      if (page.length < PAGE) break;
+      const nl = page[page.length - 1][0]; if (nl === last) break; last = nl;   // never loop forever
+      let added = 0;
+      for (const [k, m] of page) for (const x of archFlat(k, m, 0)) if (!seen.has(x.k)) { seen.add(x.k); list.push(x); added++; }
+      ARCH.n = list.length; console.log("[archive] loaded", list.length, "(page of", page.length + ")");
+      // keep going until the database returns an empty page (a short page does not mean it is the last one)
     }
     list.sort((a, b) => (+a.ts || 0) - (+b.ts || 0));
     /* pull whatever profile data the old database has: a profile record (if there is one) plus anything stored on the messages themselves */
@@ -2000,10 +2015,31 @@ function archMsg(m, p) {
   img.className = "avatar"; img.alt = ""; img.src = p.pfp || avatar(p.name); img.onclick = e => { e.stopPropagation(); openMini(archKey(p.name), img); };
   nm.textContent = p.displayName || p.name; sm.style.opacity = .5; sm.textContent = "  " + archName(p.name); nm.append(sm); nm.style.cursor = "pointer"; nm.onclick = e => { e.stopPropagation(); openMini(archKey(p.name), img); };
   try { richText(t, typeof m.text === "string" ? m.text : ""); } catch { t.textContent = m.text || ""; }
+  { const w = document.createTreeWalker(t, 4, { acceptNode: n => n.parentElement.closest("a,code,.spoiler") ? 2 : 1 }), ns = []; while (w.nextNode()) ns.push(w.currentNode);
+    ns.forEach(n => { if (!/westerbeck/i.test(n.nodeValue)) return; const f = document.createDocumentFragment();
+      n.nodeValue.split(/(westerbeck)/i).forEach((x, i) => { if (i % 2 === 0) { if (x) f.append(x); return; } const s = document.createElement("span"); s.className = "spoiler"; s.textContent = x; s.onclick = () => s.classList.toggle("on"); f.append(s); });
+      n.replaceWith(f); }); }
   tm.textContent = +m.ts ? archFmt(m.ts) : (m.time ? m.time + " · date unknown" : "date unknown");
   b.append(nm, t, tm); el.dataset.name = archKey(p.name); // same structure as normal messages so the app's repaint works
   const wrap = div("avw"), dc = document.createElement("img"); dc.className = "decor"; dc.alt = ""; dc.hidden = true; wrap.append(img, dc); el.append(wrap, b); return el;
 }
+const ARCH_CHUNK = 100;
+function archStat() {
+  let ind = chat.querySelector(".oldstat");
+  if (!ARCH.data || ARCH.shown <= 0) { if (ind) ind.remove(); return; }
+  if (!ind) { ind = div("oldstat"); ind.style.cssText = "text-align:center;font-size:10px;opacity:.6;padding:6px 0 12px"; chat.prepend(ind); }
+  ind.textContent = ARCH.shown + " older messages · scroll up to load";
+}
+function archOlder() {
+  if (!room || !room.archive || !ARCH.data || ARCH.shown <= 0) return;
+  const from = Math.max(0, ARCH.shown - ARCH_CHUNK), h0 = chat.scrollHeight, t0 = chat.scrollTop, f = document.createDocumentFragment();
+  for (let i = from; i < ARCH.shown; i++) f.append(archMsg(ARCH.data[i], ARCH.p[ARCH.data[i].name]));
+  ARCH.shown = from;
+  const ind = chat.querySelector(".oldstat"); if (ind) ind.after(f); else chat.prepend(f);
+  chat.scrollTop = t0 + (chat.scrollHeight - h0); archStat();
+  tw(chat);
+}
+chat.addEventListener("scroll", () => { if (chat.scrollTop < 300) archOlder(); });
 async function enterArchive() {
   unsub.forEach(f => f()); unsub = [];
   room = { title: "wolfchat archive # archive", path: "__archive", archive: true };
@@ -2015,8 +2051,9 @@ async function enterArchive() {
   try {
     const A = await archLoad(); if (!room.archive) return;
     if (!A.data.length) { hideLoad(); const n = div("sys"); n.style.cssText = "padding:30px;text-align:center;opacity:.7"; n.textContent = "connected to the old database, but it has no messages under /messages."; chat.append(n); return; }
-    const f = document.createDocumentFragment(); for (const m of A.data) f.append(archMsg(m, A.p[m.name]));
-    chat.append(f); chat.scrollTop = chat.scrollHeight; hideLoad();
+    ARCH.shown = Math.max(0, A.data.length - ARCH_CHUNK);   // index of the oldest rendered message
+    const f = document.createDocumentFragment(); for (let i = ARCH.shown; i < A.data.length; i++) f.append(archMsg(A.data[i], A.p[A.data[i].name]));
+    chat.append(f); chat.scrollTop = chat.scrollHeight; hideLoad(); archStat();
   } catch (e) { console.error(e); hideLoad(); const n = div("sys"); n.style.cssText = "padding:30px;text-align:center;opacity:.8;word-break:break-word"; n.textContent = "couldn't read the old database: " + (e && e.message || e); chat.append(n); } finally { clearInterval(tick); }
 }
 async function openArchUsers() {
@@ -4048,7 +4085,7 @@ document.addEventListener("keydown", e => {
 {
 const mk = (t, id, c) => { const e = document.createElement(t); if (id) e.id = id; if (c) e.className = c; return e; };
 const su = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
-const foot = document.querySelector("footer"), IMG = /(\.(png|jpe?g|gif|webp|avif)(\?\S*)?$)|^https:\/\/(media\d*\.tenor\.com|i\.giphy\.com|media\d*\.giphy\.com|i\.imgur\.com|cdn\.discordapp\.com\/attachments|media\.discordapp\.net\/attachments)\//i, TOK = /(\|\|[^|\n]+\|\||https?:\/\/[^\s<>)\]]+)/;
+const foot = document.querySelector("footer"), IMG = /(\.(png|jpe?g|gif|webp|avif)(\?\S*)?$)|^https:\/\/(media\d*\.tenor\.com|i\.giphy\.com|media\d*\.giphy\.com|i\.imgur\.com|cdn\.discordapp\.com\/attachments|media\.discordapp\.net\/attachments)\//i, TOK = /(\|\|[^|\n]+\|\||https?:\/\/[^\s<>)\]]+|[Ww][Ee][Ss][Tt][Ee][Rr][Bb][Ee][Cc][Kk])/;
 /* lightbox */
 const lb = mk("div", "lb"); document.body.append(lb); lb.onclick = () => lb.classList.remove("on");
 const openLb = u => { const i = new Image(); i.src = u; lb.replaceChildren(i); lb.classList.add("on"); };
@@ -4060,6 +4097,7 @@ function enhance(el, m) {
     if (!TOK.test(n.nodeValue)) return; const f = document.createDocumentFragment();
     n.nodeValue.split(new RegExp(TOK, "g")).forEach((x, i) => {
       if (i % 2 === 0) { if (x) f.append(x); return; }
+      if (/^westerbeck$/i.test(x)) { const s = mk("span", "", "spoiler"); s.textContent = x; s.onclick = () => s.classList.toggle("on"); f.append(s); return; }
       if (x[0] === "|") { const s = mk("span", "", "spoiler"); s.textContent = x.slice(2, -2); s.onclick = () => s.classList.toggle("on"); f.append(s); return; }
       const u = su(x); if (!u) return f.append(x);
       const a = mk("a"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = x; f.append(a);
