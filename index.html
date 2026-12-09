@@ -2743,17 +2743,35 @@ function addAcc() {
   const id = "a" + Date.now().toString(36);
   saveAccs([...accIds(), id]); localStorage.setItem("wc_prev", ACTIVE); switchTo(id);
 }
-function openAcc() {
+async function removeAcc(id) {
+  const p = accProfile(id); if (id === ACTIVE) return toast("switch to another account first, or use log out");
+  if (!confirm(`remove @${p?.name || id} from this device? you'll be signed out of it here (the account itself isn't deleted) and you can log back in later.`)) return;
+  try { await signOut(getAuth(id === "main" ? initializeApp(CFG) : initializeApp(CFG, id))); } catch {}
+  try {
+    const keys = []; for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+    keys.forEach(k => { if (k && (k === pkey(id) || k.endsWith("_" + id))) localStorage.removeItem(k); });
+    if (localStorage.getItem("wc_prev") === id) localStorage.removeItem("wc_prev");
+  } catch {}
+  saveAccs(accIds().filter(i => i !== id)); toast("account removed"); drawAcc();
+}
+function drawAcc() {
   const ids = accIds().filter(id => accProfile(id)?.name);
-  if (ids.length <= 1) { if (confirm("you only have one account. add another one and log into it?")) addAcc(); return; }
   $("accList").replaceChildren(...ids.map(id => {
     const p = accProfile(id), r = div("frow"), a = mk("img"), n = mk("span", "", p.displayName || p.name), sm = mk("small", "", " @" + p.name);
     sm.style.opacity = .55; n.append(sm); a.src = safeImg(p.pfp) || avatar(p.name); r.append(a, n);
     if (id === ACTIVE) r.append(mk("small", "", "current"));
-    else { const b = mk("button", "", "switch"); b.onclick = () => switchTo(id); r.append(b); }
+    else {
+      const b = mk("button", "", "switch"); b.onclick = () => switchTo(id);
+      const x = mk("button", "", "remove"); x.title = "remove this account from this device"; x.onclick = () => removeAcc(id);
+      r.append(b, x);
+    }
     return r;
   }));
-  $("accAdd").onclick = addAcc; $("acc").classList.add("active");
+}
+function openAcc() {
+  const ids = accIds().filter(id => accProfile(id)?.name);
+  if (ids.length <= 1) { if (confirm("you only have one account. add another one and log into it?")) addAcc(); return; }
+  drawAcc(); $("accAdd").onclick = addAcc; $("acc").classList.add("active");
 }
 $("accClose").onclick = () => $("acc").classList.remove("active");
 $("acc").addEventListener("click", e => { if (e.target === $("acc")) $("acc").classList.remove("active"); });
