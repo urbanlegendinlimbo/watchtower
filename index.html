@@ -523,6 +523,19 @@ body.cboxRoom .avatar,body.cboxRoom .avw{border-radius:0!important}body.cboxRoom
 .apd{font-size:14px;margin-top:6px;word-break:break-word}.apu{font-size:10px;opacity:.6;margin-top:2px}.apr{font-size:10px;color:#93c5fd;margin-top:3px}
 .apbio{margin-top:8px;white-space:pre-wrap;word-break:break-word;max-height:90px;overflow-y:auto}.apm{margin-top:8px;font-size:9px;opacity:.55}
 #apGrid{grid-template-columns:1fr;gap:8px}.apc{display:flex;align-items:center;gap:10px;padding:8px;cursor:pointer;border-radius:8px}.apc:hover{background:#0b1f4b}.apc>img{width:40px;height:40px;margin:0;border:2px solid #1e3a8a;border-radius:6px;flex:none}.apc>.apt{padding:0;min-width:0}.apd{margin:0}
+/* themed scrollbars everywhere (replaces the default white ones) */
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--bd) transparent}}
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-track{background:color-mix(in srgb,var(--bg) 70%,transparent);border-radius:6px}
+*::-webkit-scrollbar-thumb{background:var(--bd);border:2px solid transparent;background-clip:padding-box;border-radius:6px;min-height:28px;min-width:28px}
+*::-webkit-scrollbar-thumb:hover{background:var(--ac);background-clip:padding-box;box-shadow:0 0 8px var(--glow)}
+*::-webkit-scrollbar-corner,*::-webkit-scrollbar-button{background:transparent;display:none}
+#pinList div{display:flex;gap:8px;align-items:center}
+#pinList img{width:28px;height:28px;border-radius:4px;object-fit:cover;flex:none;border:1px solid var(--bd);background:#000}
+#pinList .pbd{min-width:0}#pinList .pbd b{display:block;font-size:11px}#pinList .pbd span{display:block;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.message.flash .bubble{animation:pinFlash 1.8s ease}
+@keyframes pinFlash{0%,60%{box-shadow:0 0 0 2px var(--glow),0 0 22px var(--glow)}100%{box-shadow:0 0 0 0 transparent}}
+#searchBtn{margin-right:4px}
 </style>
 </head>
 <body>
@@ -1003,7 +1016,7 @@ where ADMIN is:
 <script src="https://cdn.jsdelivr.net/npm/@twemoji/api@15.1.0/dist/twemoji.min.js" crossorigin="anonymous"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, push, set, get, onValue, onChildAdded, onChildRemoved, remove, query, limitToLast, orderByKey, startAfter, limitToFirst, update, runTransaction, onChildChanged, onDisconnect }
+import { getDatabase, ref, push, set, get, onValue, onChildAdded, onChildRemoved, remove, query, limitToLast, orderByKey, startAfter, endBefore, limitToFirst, update, runTransaction, onChildChanged, onDisconnect }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut, deleteUser }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -1659,10 +1672,26 @@ function setReply(key, m) {
   $("replyTxt").textContent = "replying to " + m.name + ": " + replyTo.text; $("replyBar").hidden = false; msg.focus();
 }
 $("replyX").onclick = () => { replyTo = null; $("replyBar").hidden = true; };
+async function pinJump(k) {
+  const find = () => chat.querySelector(`.message[data-key="${k}"]`); $("pinList").classList.remove("open");
+  let el = find();
+  if (!el) { toast("looking for that message…", 1500); for (let i = 0; i < 40 && !el && !oldDone; i++) { await loadOlder(); el = find(); } }
+  if (!el) return toast("couldn't find that message (it may have been deleted)", 3500);
+  try { if (sb.classList.contains("on")) openSearch(false); } catch {}
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2000);
+}
 function renderPins() {
   const e = Object.entries(pins), l = $("pinList");
   $("pinBtn").textContent = "📌 " + e.length; tw($("pinBtn"));
-  l.replaceChildren(...e.map(([k, p]) => { const d = document.createElement("div"); d.textContent = p.name + ": " + p.text; d.onclick = () => { chat.querySelector(`[data-key="${k}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); l.classList.remove("open"); }; return d; }));
+  l.replaceChildren(...e.map(([k, p]) => {
+    const d = document.createElement("div"), im = document.createElement("img"), bx = document.createElement("div"), n = document.createElement("b"), t = document.createElement("span");
+    const pr = profiles[p.name] || (p.name === me?.name ? me : null) || {};
+    im.alt = ""; im.src = safeImg(pr.pfp) || avatar(p.name);
+    n.textContent = pr.displayName || p.name; t.textContent = p.text; bx.className = "pbd"; bx.append(n, t);
+    d.append(im, bx); d.title = "jump to message"; d.onclick = () => pinJump(k); return d;
+  }));
+  tw(l);
   if (!e.length) l.classList.remove("open");
 }
 $("pinBtn").onclick = () => $("pinList").classList.toggle("open");
@@ -1744,9 +1773,9 @@ function addMessage(key, m) {
   el.dataset.key = key; el.dataset.name = m.name;
   const img = document.createElement("img"); img.className = "avatar"; img.alt = ""; img.onclick = e => { e.stopPropagation(); openMini(m.name, img); };
   const b = div("bubble"), wrap = div("avw"), dc = document.createElement("img"); dc.className = "decor"; dc.alt = ""; dc.hidden = true; wrap.append(img, dc); el.append(...(mine ? [b, wrap] : [wrap, b]));
-  const near = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 140;
+  const near = !window.__wcPrepend && chat.scrollHeight - chat.scrollTop - chat.clientHeight < 140;
   chat.append(el); fill(el, key, m);
-  if (near || mine) chat.scrollTop = chat.scrollHeight;
+  if (near || (mine && !window.__wcPrepend)) chat.scrollTop = chat.scrollHeight;
   if (!mine && new RegExp("@" + me.name + "(?![\\w-])", "i").test(m.text || "")) { el.classList.add("pinged"); if (loaded) toast(`${m.name} mentioned you`, 2500); }
   checkDies(el, m);
   checkWifiEasterEgg(key, m);
@@ -1788,10 +1817,45 @@ function showTyping(o) {
 setInterval(() => showTyping(lastTyping), 3000);
 
 /* ---------- rooms: global, dms, servers ---------- */
+/* ---- load older messages when you scroll to the top of a room ---- */
+let roomGen = 0, oldDone = false, oldKey = null, oldP = null;
+chat.style.overflowAnchor = "none";
+function loadOlder() {
+  if (oldP) return oldP;
+  if (oldDone || !room || room.archive || room.cbox || !room.path || !loaded) return Promise.resolve();
+  const first = chat.querySelector(".message[data-key]");
+  if (oldKey == null) { if (!first) return Promise.resolve(); oldKey = first.dataset.key; }
+  const gen = roomGen;
+  const ind = chat.querySelector(".oldstat") || div("oldstat");
+  ind.style.cssText = "text-align:center;font-size:10px;opacity:.6;padding:6px 0 12px"; ind.textContent = "loading older messages…"; chat.prepend(ind);
+  oldP = (async () => {
+    try {
+      const s = await get(query(ref(db, room.path), orderByKey(), endBefore(oldKey), limitToLast(50)));
+      if (gen !== roomGen) return;
+      const rows = []; s.forEach(c => { rows.push([c.key, c.val()]); });
+      if (!rows.length) { oldDone = true; ind.textContent = "No more messages"; return; }
+      oldKey = rows[0][0]; if (rows.length < 50) oldDone = true;
+      const h0 = chat.scrollHeight, t0 = chat.scrollTop, oldFirst = chat.querySelector(".message[data-key]");
+      const frag = document.createDocumentFragment(), wasLoaded = loaded;
+      chat.append = (...n) => frag.append(...n); loaded = false; window.__wcPrepend = true;
+      try { rows.forEach(([k, m]) => { if (m && m.name) { msgs[k] = m; addMessage(k, m); } }); }
+      finally { delete chat.append; loaded = wasLoaded; window.__wcPrepend = false; }
+      chat.insertBefore(frag, ind.nextSibling);
+      chat.scrollTop = t0 + (chat.scrollHeight - h0);      // restore immediately so nothing flashes
+      await new Promise(r => setTimeout(r, 0));            // let the day-divider observer run first
+      if (oldFirst) { const pv = oldFirst.previousElementSibling, pm = pv && pv.previousElementSibling;
+        if (pv && pv.classList.contains("dday") && pm && pm.classList.contains("message") && new Date(msgs[pm.dataset.key]?.ts).toDateString() === new Date(msgs[oldFirst.dataset.key]?.ts).toDateString()) pv.remove(); }
+      chat.scrollTop = t0 + (chat.scrollHeight - h0);
+      if (oldDone) ind.textContent = "No more messages"; else ind.remove();
+    } catch (e) { console.error(e); ind.remove(); toast("couldn't load older messages", 3000); }
+  })().finally(() => { oldP = null; });
+  return oldP;
+}
+chat.addEventListener("scroll", () => { if (chat.scrollTop < 120) loadOlder(); });
 function enterRoom(r) {
   document.body.classList.remove("archRoom","cboxRoom"); $("archUsersBtn").hidden = true;
   unsub.forEach(f => f()); unsub = [];
-  room = r; chat.replaceChildren(); msgs = {}; pins = {}; loaded = false;
+  room = r; roomGen++; oldDone = false; oldKey = null; chat.replaceChildren(); msgs = {}; pins = {}; loaded = false;
   $("loading").classList.remove("done"); $("loader").classList.remove("stop"); $("loadTxt").textContent = "loading messages...";
   $("replyX").onclick(); $("roomTitle").textContent = r.title; tw($("roomTitle")); renderRooms(); renderPins();
   const q = query(ref(db, r.path), limitToLast(100)), find = k => chat.querySelector(`.message[data-key="${k}"]`);
@@ -3018,6 +3082,7 @@ function runSearch() {
 }
 function openSearch(v) { sb.classList.toggle("on", v); if (v) { sIn.focus(); sIn.select(); } else { sIn.value = ""; runSearch(); msg.focus(); } }
 sIn.oninput = runSearch; $("sX").onclick = () => openSearch(false);
+{ const sbt = mk("button", "", "🔍"); sbt.id = "searchBtn"; sbt.title = "search messages (ctrl+k)"; sbt.onclick = () => openSearch(!sb.classList.contains("on")); $("pinBtn").before(sbt); tw(sbt); }
 sIn.onkeydown = e => { if (e.key === "Escape") openSearch(false); if (e.key === "Enter" && hits.length) { hits[hi].classList.remove("cur"); hi = (hi + (e.shiftKey ? hits.length - 1 : 1)) % hits.length; hits[hi].classList.add("cur"); hits[hi].scrollIntoView({ block: "center", behavior: "smooth" }); } };
 /* shortcuts card */
 const ks = mk("div", "keys", "", '<div class="fc"><h2>shortcuts</h2><p><span>search room</span><kbd>ctrl+k</kbd></p><p><span>edit last message</span><kbd>↑ (empty box)</kbd></p><p><span>next / prev room</span><kbd>alt+↓ / alt+↑</kbd></p><p><span>sounds on/off</span><kbd>alt+m</kbd></p><p><span>commands</span><kbd>/</kbd></p><p><span>emoji / mention</span><kbd>:fire / @name</kbd></p><p><span>spoiler</span><kbd>||text||</kbd></p><p><span>this card</span><kbd>?</kbd></p><p><span>panic cloak</span><kbd>ctrl+shift+4</kbd></p><button class="wide" id="kX">close</button></div>');
@@ -4001,7 +4066,7 @@ function enhance(el, m) {
     });
     n.replaceWith(f);
   });
-  const near = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 200;
+  const near = !window.__wcPrepend && chat.scrollHeight - chat.scrollTop - chat.clientHeight < 200;
   const ims = [...t.querySelectorAll("a")].filter(a => IMG.test(a.href)).slice(0, 2).map(a => { const im = mk("img", "", "emb"); im.src = a.href; im.loading = "lazy"; im.alt = ""; im.referrerPolicy = "no-referrer"; im.onclick = () => openLb(a.href); im.onerror = () => im.remove(); im.onload = () => { if (near) chat.scrollTop = chat.scrollHeight; }; return im; });
   if (ims.length) t.after(...ims);
   const acts = el.querySelector(".acts");
@@ -4830,7 +4895,7 @@ chat.addEventListener("drop", e => { const f = [...(e.dataTransfer?.files || [])
 function addMedia(el, ids) {
   const t = el.querySelector(".bubble .text"); if (!t) return;
   t.style.display = t.textContent.trim() ? "" : "none";
-  const near = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 200; let anchor = t;
+  const near = !window.__wcPrepend && chat.scrollHeight - chat.scrollTop - chat.clientHeight < 200; let anchor = t;
   ids.forEach(id => {
     const w = document.createElement("div"); w.className = "embw"; anchor.after(w); anchor = w;
     getMedia(id).then(o => {
