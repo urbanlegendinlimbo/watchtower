@@ -109,7 +109,6 @@ textarea{resize:vertical;min-height:60px}
 #mediaP{position:absolute;bottom:56px;right:8px;width:320px;max-width:calc(100% - 16px);display:none;flex-direction:column;gap:8px;padding:10px;background:var(--bg);border:2px solid var(--bd);z-index:20;animation:pop .2s ease}#mediaP.open{display:flex}
 #mediaP .mt{display:flex;gap:6px}#mediaP .mt button{flex:1}#mediaP .mt button.on{outline:2px solid var(--glow)}#mediaP input[type=text]{width:100%;box-sizing:border-box}#mediaP .mdc{font-size:12px;display:flex;gap:6px;align-items:center}#mediaP small{opacity:.65;font-size:11px}
 .gifg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:230px;overflow:auto}.gifg small{grid-column:1/-1}.gifg .mi{position:relative;aspect-ratio:1;border:2px solid var(--bd);border-radius:6px;overflow:hidden;cursor:pointer}.gifg .mi img{width:100%;height:100%;object-fit:cover;display:block}.gifg .mx{position:absolute;top:2px;right:2px;width:22px;height:22px;padding:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;border:none;font-size:11px}
-.trk{display:flex;gap:10px;align-items:center;margin-top:6px}.trk img.cov{width:50px;height:50px;border-radius:6px}
 /* first launch */
 #first{position:fixed;inset:0;background:rgba(0,0,0,.96);display:none;justify-content:center;align-items:center;z-index:500}
 #first.active{display:flex}
@@ -226,6 +225,9 @@ header,footer,#rooms,.bubble,#card,.fc{transition:background .4s,border-color .4
 #pBtns button{flex:1}#pBtns #pDots{flex:0 0 44px}#pDm{background:#5865f2;border-color:#5865f2}
 #pMenu{margin-top:6px;display:flex;flex-direction:column;gap:4px;animation:pop .2s}
 #pNote{min-height:44px;background:transparent;border:1px solid transparent;font-style:italic}#pNote:focus{border-color:var(--bd);font-style:normal}
+.trk{display:flex;gap:12px;align-items:center;margin-top:6px}.trk .cov{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:rgba(255,255,255,.1)}.trk .cov.ph{display:flex;align-items:center;justify-content:center;font-size:26px}.trk .tx{min-width:0}.trk .tt{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trk .ar{font-size:11px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sk{position:relative;overflow:hidden;background:rgba(255,255,255,.1)!important;color:transparent!important}.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transform:translateX(-100%);animation:skm 1.2s infinite}@keyframes skm{to{transform:translateX(100%)}}
+.trk .sk.l{height:12px;border-radius:4px;margin:4px 0}
 .song{display:flex;gap:12px;align-items:center;background:#18181b;border-radius:12px;padding:10px;margin-bottom:8px;animation:slideUp .3s both}
 .song>:first-child{width:72px;height:72px;border-radius:10px;object-fit:cover;background:#0a0a0a;flex:none}
 .song b{display:block;font-size:14px;margin-bottom:4px}.song small{opacity:.7;font-size:12px}.song .len{margin-left:auto;font-size:12px;opacity:.8;align-self:flex-end}
@@ -371,6 +373,9 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
 #hub{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;justify-content:center;align-items:center;z-index:600}#hub.on{display:flex}#hub .fc{width:min(460px,94vw);max-height:90vh;overflow-y:auto}
 #hbT button.on{background:var(--bd)}#hbB{margin-top:10px;font-size:12px;line-height:1.6}
 .bar{height:10px;background:#000;border:1px solid var(--bd);margin:6px 0}.bar i{display:block;height:100%;background:var(--glow);transition:width .4s}
+.bdr{display:flex;gap:6px;align-items:center;margin:4px 0}.bdr input{flex:1;min-width:0}.bdr .bdE{flex:none;width:42px;font-size:18px}
+.bdpk{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:2px;padding:6px;border:1px solid var(--bd);border-radius:8px;margin:2px 0 8px;max-height:170px;overflow:auto}.bdpk button{font-size:18px;padding:4px;background:none;border:none}.bdpk .bdc{grid-column:1/-1;display:flex;gap:6px;align-items:center;padding-top:4px}.bdpk .bdc input{flex:1;min-width:0}.bdpk .bdc button{font-size:12px;flex:none}
+.ach{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;margin:6px 0;background:rgba(255,255,255,.04)}.ach .ai{font-size:26px;flex:none;width:36px;text-align:center}.ach.lock .ai{filter:grayscale(1);opacity:.4}.ach .at{min-width:0;flex:1}.ach b{display:block;font-size:13px}.ach small{display:block;opacity:.7;font-size:11px;margin-top:2px}.ach .apb{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:5px;overflow:hidden}.ach .apb i{display:block;height:100%;background:var(--glow,#60a5fa)}.ach.done{border-color:var(--glow,#60a5fa)}.achh{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0}.achcat{margin:16px 0 2px;font-size:12px;opacity:.75;text-transform:lowercase}
 .bdgs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.bdgs div{padding:8px;border:1px solid var(--bd);font-size:11px}.bdgs .lock{opacity:.35;filter:grayscale(1)}
 /* ===== mp3 player ===== */
 #mpCard{display:flex;gap:12px;align-items:center;margin:8px 0}#mpCov{width:84px;height:84px;border-radius:10px;object-fit:cover;background:#000;border:2px solid var(--bd);flex:none}
@@ -498,6 +503,7 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
     <button class="tab" data-tab="custom">custom</button>
     <button class="tab" data-tab="misc">misc</button>
     <button class="tab" data-tab="look">look</button>
+    <button class="tab" data-tab="achv">achievements</button>
     <button class="tab" data-tab="games">games</button>
     <button class="tab" data-tab="vape">vape store</button>
     <button class="tab" data-tab="updates">updates</button>
@@ -521,13 +527,6 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
     <div class="row"><button id="mpRen">rename playlist</button><button id="mpDel">delete playlist</button></div>
     <div id="mpList"></div>
     <audio id="mpAud" preload="metadata"></audio>
-    <h3 style="margin-top:24px">listenbrainz + other audio</h3>
-    <h3>listenbrainz rich presence</h3>
-    <label>listenbrainz username or profile link</label>
-    <input type="text" id="lfInput" placeholder="username">
-    <button class="wide" id="lfBtn">connect</button>
-    <div id="lfStatus" class="box">not connected.</div>
-    <div id="lfNow"></div>
     <h3 style="margin-top:20px">rich presence</h3>
     <div class="box">friends see what you're playing (arcade, embeds, the single-file launcher, table + casino games) and what you're listening to in the mp3 player, on your profile and in the friends list.</div>
     <button class="wide" id="actBtn"></button>
@@ -536,6 +535,8 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
     <button class="wide" id="audOff">turn off</button>
     <div class="box">device audio: pick a tab or screen and tick "share audio" (desktop chrome/edge). microphone works on most browsers.</div>
   </section>
+
+  <section class="tc" id="tab-achv"><div id="achBody"></div></section>
 
   <section class="tc" id="tab-custom">
     <label>username (lowercase, your old one is released)</label><input type="text" id="fName" maxlength="20">
@@ -551,7 +552,8 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
     <label>birthday (optional)</label><input type="date" id="fBday">
     <label>interests (optional)</label><input type="text" id="fInt" placeholder="music, games...">
     <label>name color</label><input type="color" id="fNameColor" value="#93c5fd">
-    <label>badges (comma separated)</label><input type="text" id="fBadges" placeholder="beta, cool">
+    <label>badges (pick an emoji for each · up to 6)</label><input type="text" id="fBadges" hidden>
+    <div id="bdEd"></div><button type="button" id="bdAdd">＋ add badge</button>
     <label>join date</label><input type="date" id="fJoin">
     <label>profile picture (upload or link, gifs stay animated)</label><input type="file" accept="image/*" id="fPfp">
     <div class="row"><input type="text" id="fPfpUrl" placeholder="https://.../pic.png"><button id="pfpUrlBtn">use link</button></div>
@@ -973,14 +975,14 @@ function cleanProfile(d) {
     pfp: im("pfp"), banner: im("banner"),
     color: hex(s("color", 7) || s("profileColor", 7)) || "#1e3a8a",
     bg: hex(s("bg", 7) || s("profileCardBg", 7)) || "#111827",
-    listenBrainz: s("listenBrainz", 40),
-    badges: Array.isArray(d.badges) ? d.badges.map(b => String(b).slice(0, 20)).slice(0, 6) : [],
+    badges: Array.isArray(d.badges) ? d.badges.map(b => String(b).slice(0, 32)).slice(0, 6) : [],
     joinDate: s("joinDate", 40) || new Date().toISOString(),
     favSong: s("favSong", 80) || s("favoriteSong", 80),
     website: safeUrl(s("website", 200)), github: safeUrl(s("github", 200)),
     messageCount: +d.messageCount || 0,
     coins: d.coins === undefined ? 1000 : (Number.isFinite(+d.coins) ? Math.max(0, Math.floor(+d.coins)) : 0),
-    secret: s("secret", 64), xp: Math.max(0, Math.floor(+d.xp) || 0), streak: Math.max(0, Math.floor(+d.streak) || 0), lastDay: s("lastDay", 10), ach: Array.isArray(d.ach) ? d.ach.slice(0, 40).map(x => String(x).slice(0, 20)) : [],
+    secret: s("secret", 64), xp: Math.max(0, Math.floor(+d.xp) || 0), streak: Math.max(0, Math.floor(+d.streak) || 0), lastDay: s("lastDay", 10), ach: Array.isArray(d.ach) ? d.ach.slice(0, 60).map(x => String(x).slice(0, 20)) : [],
+    achT: d.achT && typeof d.achT === "object" ? Object.fromEntries(Object.entries(d.achT).slice(0, 60).filter(([k, v]) => /^\w{1,20}$/.test(k) && Number.isFinite(+v) && +v > 0).map(([k, v]) => [k, +v])) : {},
     location: s("location", 40), birthday: s("birthday", 10), interests: s("interests", 80), nameColor: hex(s("nameColor", 7)),
     bubColor: hex(s("bubColor", 7)), bubText: hex(s("bubText", 7)), bubImg: im("bubImg"), textColor: hex(s("textColor", 7)),
     ...(d.vape && typeof d.vape === "object" ? { vape: cleanVape(d.vape) } : {}),
@@ -1030,13 +1032,52 @@ function setMe(p) {
   try { lockOwner(); } catch {}
 }
 
+/* ---------- badge editor: each badge is an emoji + short text, stored as "🎮 gamer" (old text-only badges still show 🏅) ---------- */
+const BD_EMO = "🏅 🏆 🥇 ⭐ 🌟 ✨ 🔥 💎 👑 🎮 🕹️ 🎧 🎵 🎨 📚 💻 🛠️ 🧠 💡 🚀 🌙 ☀️ 🌈 🍀 🌸 🐺 🐱 🐶 🦊 🐸 👻 💀 😎 🥳 😈 💖 💜 💙 🖤 ⚡ 🎯 🎲 🛡️ ⚔️ 🪄 🔮 🍕 ☕ 🧸 🎂 🏳️‍🌈 🏳️‍⚧️ 🛰️ 🌊 🍃 📷 🎬 ✏️ 🧩".split(" ");
+const BD_RX = /^(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)/u;
+const bdLbl = b => BD_RX.test(String(b)) ? String(b) : "🏅 " + b;
+const bdSplit = b => { b = String(b).trim(); const m = BD_RX.exec(b); return m ? { e: m[0], t: b.slice(m[0].length).trim() } : { e: "🏅", t: b }; };
+let bdItems = [], bdOpen = -1;
+const bdSync = () => { $("fBadges").value = bdItems.map(i => (i.e + " " + i.t).trim()).join(", "); };
+function bdLoad() { bdItems = $("fBadges").value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 6).map(bdSplit); bdOpen = -1; bdDraw(); }
+function bdDraw() {
+  const box = $("bdEd"); if (!box) return; box.replaceChildren();
+  bdItems.forEach((it, i) => {
+    const r = document.createElement("div"); r.className = "bdr";
+    const eb = document.createElement("button"); eb.type = "button"; eb.className = "bdE"; eb.textContent = it.e; eb.title = "choose emoji";
+    eb.onclick = () => { bdOpen = bdOpen === i ? -1 : i; bdDraw(); };
+    const ti = document.createElement("input"); ti.type = "text"; ti.maxLength = 20; ti.placeholder = "badge text"; ti.value = it.t;
+    ti.oninput = () => { it.t = ti.value.replace(/,/g, ""); bdSync(); };
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.title = "remove badge";
+    x.onclick = () => { bdItems.splice(i, 1); bdOpen = -1; bdSync(); bdDraw(); };
+    r.append(eb, ti, x); box.append(r);
+    if (bdOpen === i) {
+      const g = document.createElement("div"); g.className = "bdpk";
+      const pick = e => { it.e = e; bdOpen = -1; bdSync(); bdDraw(); };
+      BD_EMO.forEach(e => { const b = document.createElement("button"); b.type = "button"; b.textContent = e; b.onclick = () => pick(e); g.append(b); });
+      const c = document.createElement("div"); c.className = "bdc";
+      const ci = document.createElement("input"); ci.type = "text"; ci.placeholder = "or paste / type any emoji";
+      const cb = document.createElement("button"); cb.type = "button"; cb.textContent = "use";
+      const use = () => { const m = BD_RX.exec(ci.value.trim()); if (m) pick(m[0]); else toast("that doesn't look like an emoji"); };
+      cb.onclick = use; ci.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); use(); } };
+      c.append(ci, cb); g.append(c); box.append(g);
+    }
+  });
+  $("bdAdd").hidden = bdItems.length >= 6;
+  tw(box);
+}
+$("bdAdd").onclick = () => {
+  if (bdItems.length >= 6) return toast("max 6 badges");
+  bdItems.push({ e: "🏅", t: "" }); bdOpen = -1; bdSync(); bdDraw();
+  [...$("bdEd").querySelectorAll(".bdr input")].pop()?.focus();
+};
+
 function hydrate() {
   $("fName").value = me.name; $("fDisplay").value = me.displayName; $("fPro").value = me.pronouns;
   $("fBio").value = me.bio; $("fStatus").value = me.status; $("fSong").value = me.favSong; $("fLoc").value = me.location; $("fBday").value = me.birthday; $("fInt").value = me.interests; $("fNameColor").value = me.nameColor || "#93c5fd";
-  $("fWeb").value = me.website; $("fGit").value = me.github; $("fBadges").value = me.badges.join(", ");
+  $("fWeb").value = me.website; $("fGit").value = me.github; $("fBadges").value = me.badges.join(", "); try { bdLoad(); } catch {}
   $("fJoin").value = (me.joinDate || "").slice(0, 10); $("fColor").value = me.color; $("fBg").value = me.bg;
   $("fBubColor").value = me.bubColor || "#1e3a8a"; $("fBubText").value = me.bubText || "#c7d2fe"; $("fTextColor").value = me.textColor || "#c7d2fe"; ["fBubColor", "fBubText", "fTextColor"].forEach(i => delete $(i).dataset.t);
-  if (me.listenBrainz) { $("lfInput").value = me.listenBrainz; $("lfStatus").textContent = "connected as " + me.listenBrainz; }
 }
 
 function cropImage(src, w, h) {
@@ -1622,7 +1663,7 @@ function pushActivity(now) {
   q.catch(() => { if (!pushActivity.warned) { pushActivity.warned = 1; toast("couldn't share activity (add a rule for \"activity\" in your firebase database rules)", 4500); } });
 }
 function setAct(slot, v) {
-  const n = v ? { n: cutA(v.n, 60), ...(v.d ? { d: cutA(v.d, 60) } : {}) } : null;
+  const n = v ? { n: cutA(v.n, 60), ...(v.d ? { d: cutA(v.d, 60) } : {}), ...(typeof v.c === "string" && /^data:image\/jpeg;base64,/.test(v.c) && v.c.length < 14000 ? { c: v.c } : {}) } : null;
   if (JSON.stringify(mineAct[slot]) === JSON.stringify(n)) return;
   mineAct[slot] = n; pushActivity(); if (me) paintUbar();
 }
@@ -1635,7 +1676,7 @@ const actLines = u => {
 function paintAct(el, u) { if (!el) return; const l = actLines(u); el.replaceChildren(...l.map(t => mk("div", "", t))); el.hidden = !l.length; }
 function paintActs() {
   if ($("fr").classList.contains("active")) renderFr();
-  if (pCtx) paintAct($("pAct"), pCtx.name);
+  if (pCtx) { paintAct($("pAct"), pCtx.name); if (pTab === "activity" && pCtx.sig !== undefined && pCtx.sig !== JSON.stringify(actLines(pCtx.name).concat(acts[pCtx.name]?.music?.c || ""))) renderPTabs(); }
   if (mCtx) paintAct($("mAct"), mCtx.name);
 }
 const paintActBtn = () => { $("actBtn").textContent = "share activity: " + (actShare ? "on" : "off"); };
@@ -1999,12 +2040,12 @@ $("saveProfile").onclick = async () => {
     status: v("fStatus").slice(0, 60), favSong: v("fSong").slice(0, 80),
     location: v("fLoc").slice(0, 40), birthday: $("fBday").value, interests: v("fInt").slice(0, 80), nameColor: $("fNameColor").value,
     website: safeUrl(v("fWeb")), github: safeUrl(v("fGit")),
-    badges: v("fBadges").split(",").map(s => s.trim().slice(0, 20)).filter(Boolean).slice(0, 6),
+    badges: v("fBadges").split(",").map(s => s.trim().slice(0, 32)).filter(Boolean).slice(0, 6),
     color: $("fColor").value, bg: $("fBg").value,
     bubColor: $("fBubColor").dataset.t ? $("fBubColor").value : me.bubColor, bubText: $("fBubText").dataset.t ? $("fBubText").value : me.bubText, textColor: $("fTextColor").dataset.t ? $("fTextColor").value : me.textColor,
     joinDate: $("fJoin").value ? new Date($("fJoin").value).toISOString() : me.joinDate
   });
-  await pushProfile(); toast("profile saved ✅");
+  await pushProfile(); toast("profile saved ✅"); try { window.__wcChk?.(); } catch {}
 };
 
 $("exportBtn").onclick = () => {
@@ -2021,50 +2062,6 @@ $("importFile").onchange = async e => {
   } catch { toast("invalid layout file"); }
 };
 
-/* ---------- listenbrainz ---------- */
-const LB = "https://api.listenbrainz.org/1"; // public read endpoints: no api key needed
-async function getNowPlaying(user) {
-  try {
-    const r = await fetch(`${LB}/user/${encodeURIComponent(user)}/playing-now`);
-    if (!r.ok) return null;
-    const l = (await r.json()).payload?.listens?.[0]; if (!l) return null;
-    const m = l.track_metadata || {}, mm = m.mbid_mapping || {}, rel = mm.caa_release_mbid || mm.release_mbid || m.additional_info?.release_mbid;
-    const cover = mm.caa_id && mm.caa_release_mbid ? `https://coverartarchive.org/release/${mm.caa_release_mbid}/${mm.caa_id}-250.jpg` : rel ? `https://coverartarchive.org/release/${rel}/front-250` : "";
-    return { title: m.track_name || "unknown", artist: m.artist_name || "unknown", cover, now: true };
-  } catch (e) { console.error("listenbrainz:", e); return null; }
-}
-
-function renderTrack(el, t, empty) {
-  el.replaceChildren();
-  if (!t || !t.now) { el.textContent = empty; return; }
-  const w = document.createElement("div"); w.className = "trk";
-  if (safeImg(t.cover)) { const i = document.createElement("img"); i.className = "cov"; i.src = t.cover; i.alt = ""; i.onerror = () => i.remove(); w.append(i); }
-  const d = document.createElement("div");
-  const a = document.createElement("div"); a.textContent = "🎵 " + t.title;
-  const b = document.createElement("div"); b.style.cssText = "font-size:10px;opacity:.6"; b.textContent = t.artist;
-  d.append(a, b); w.append(d); el.append(w); tw(w);
-}
-
-async function refreshListens() {
-  if (me?.listenBrainz) renderTrack($("lfNow"), await getNowPlaying(me.listenBrainz), "not listening to anything");
-}
-setInterval(() => { if ($("panel").classList.contains("open")) refreshListens(); }, 10000);
-
-$("lfBtn").onclick = async () => {
-  let u = $("lfInput").value.trim();
-  if (!u) return toast("enter your listenbrainz username");
-  try { const url = new URL(u); const p = url.pathname.split("/"); const i = p.indexOf("user"); if (/(^|\.)listenbrainz\.org$/.test(url.hostname) && p[i + 1]) u = decodeURIComponent(p[i + 1]); } catch {}
-  u = u.slice(0, 40);
-  toast("connecting...");
-  try {
-    const r = await fetch(`${LB}/user/${encodeURIComponent(u)}/listen-count`);
-    if (r.status === 404) return toast("failed: account doesn't exist", 3000);
-    if (!r.ok) return toast("listenbrainz had a problem, try again", 3000);
-    me.listenBrainz = u; await pushProfile();
-    $("lfStatus").textContent = "connected as " + u; toast("connected! ✅"); refreshListens();
-  } catch { toast("network error, try again", 3000); }
-};
-
 /* ---------- profile modal ---------- */
 let pCtx = null, pTab = "activity";
 const fmtD = t => new Date(t).toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" });
@@ -2077,14 +2074,31 @@ function songRow(sg) {
 function renderPTabs() {
   const c = pCtx; if (!c) return;
   const self = c.name === me.name, body = $("pBody");
-  const T = [["activity", "activity"], ["spotlight", "song spotlight"], ["reviews", `reviews (${Object.keys(c.rv).length})`], ["mf", `${c.mf.length} mutual friends`], ["ms", `${c.ms.length} mutual servers`]];
+  const T = [["activity", "activity"], ["ach", `achievements (${((self ? me : c.p).ach || []).length})`], ["spotlight", "song spotlight"], ["reviews", `reviews (${Object.keys(c.rv).length})`], ["mf", `${c.mf.length} mutual friends`], ["ms", `${c.ms.length} mutual servers`]];
   $("pTabs").replaceChildren(...T.filter(([k]) => !(self && (k === "mf" || k === "ms"))).map(([k, l]) => { const b = mk("button", k === pTab ? "on" : "", l); b.onclick = () => { pTab = k; renderPTabs(); }; return b; }));
   body.replaceChildren();
   const empty = t => { const e = mk("div", "", t); e.style.opacity = .6; body.append(e); };
   if (pTab === "activity") {
     const d = mk("div"); body.append(d);
-    if (!c.p.listenBrainz) d.textContent = "not connected to listenbrainz";
-    else { d.textContent = "loading..."; getNowPlaying(c.p.listenBrainz).then(t => { if (pCtx !== c) return; renderTrack(d, t, "not listening right now"); $("pWrap").classList.toggle("listening", !!t?.now); }); }
+    const l = actLines(c.name), m = l.length && acts[c.name]?.music;
+    c.sig = JSON.stringify(l.concat(m?.c || ""));
+    l.filter(t => !t.startsWith("🎧")).forEach(t => d.append(mk("div", "", t)));
+    if (m) {
+      const w = mk("div", "trk"), cv = mk("div", "cov sk"), tx = mk("div", "tx"), tt = mk("div", "tt sk l"), ar = mk("div", "ar sk l");
+      tt.style.width = "140px"; ar.style.width = "90px"; tx.append(tt, ar); w.append(cv, tx); d.append(w);
+      requestAnimationFrame(() => { // skeleton for a beat, then the real thing
+        if (!w.isConnected) return;
+        const src = typeof m.c === "string" && /^data:image\/jpeg;base64,/.test(m.c) ? m.c : "";
+        const fill = () => {
+          tt.className = "tt"; tt.textContent = "🎵 " + m.n; tt.style.width = ""; ar.className = "ar"; ar.textContent = m.d || ""; ar.style.width = "";
+          if (!m.d) ar.remove();
+          if (!src) { cv.className = "cov ph"; cv.textContent = "♪"; return; }
+          const i = mk("img", "cov"); i.alt = ""; i.onload = () => cv.replaceWith(i); i.onerror = () => { cv.className = "cov ph"; cv.textContent = "♪"; }; i.src = src;
+        };
+        setTimeout(fill, 250);
+      });
+    } else if (!l.length) d.textContent = "nothing going on right now";
+    $("pWrap").classList.toggle("listening", !!m);
   } else if (pTab === "spotlight") {
     if (self) { const b = mk("button", "wide", "edit songs"); b.onclick = openSpot; body.append(b); }
     (c.p.songs || []).forEach(sg => body.append(songRow(sg))); if (!(c.p.songs || []).length) empty("no songs added.");
@@ -2125,7 +2139,7 @@ async function openProfile(name) {
   $("pBanner").style.backgroundImage = safeImg(p.banner) ? `url("${p.banner}")` : "";
   $("pDot").className = dotCls(name); setDecor($("pDecor"), (self ? me : p).decor);
   $("pDisplay").textContent = p.displayName || name; $("pUser").textContent = name; $("pPro").textContent = p.pronouns ? "• " + p.pronouns : "";
-  $("pBadges").replaceChildren(...(p.badges || []).map(b => mk("span", "bdg", "🏅 " + b)));
+  $("pBadges").replaceChildren(...(p.badges || []).map(b => mk("span", "bdg", bdLbl(b))));
   $("pStatus").textContent = p.status || ""; paintAct($("pAct"), name);
   $("pBio").replaceChildren(sanitizeBio(p.bio || "no bio set.")); $("pBio").scrollTop = 0; $("pBio").parentElement.hidden = !p.bio;
   $("pStats").textContent = `${p.joinDate ? fmtD(p.joinDate) : "unknown"} · ${p.messageCount || 0} messages`;
@@ -2176,7 +2190,7 @@ function openMini(name, anchor) {
   $("mSwitch").hidden = !self; $("mSwitch").onclick = () => { closeMini(); openAcc(); };
   $("mStatus").textContent = p.status || ""; $("mDisplay").textContent = p.displayName || name;
   $("mUser").textContent = name; $("mPro").textContent = p.pronouns ? "• " + p.pronouns : "";
-  $("mBadges").replaceChildren(...(p.badges || []).map(b => mk("span", "bdg", "🏅 " + b))); $("mBadges").hidden = !(p.badges || []).length;
+  $("mBadges").replaceChildren(...(p.badges || []).map(b => mk("span", "bdg", bdLbl(b)))); $("mBadges").hidden = !(p.badges || []).length;
   $("mBio").textContent = bioPlain(p.bio); $("mBio").hidden = !p.bio; paintAct($("mAct"), name); $("mFull").hidden = (p.bio || "").length < 90;
   $("mMut").hidden = true; $("mRevAv").replaceChildren();
   const full = tab => { closeMini(); openProfile(name); if (tab) { pTab = tab; renderPTabs(); } };
@@ -2358,7 +2372,7 @@ async function start() {
       if (room.path.startsWith(`serverMessages/${id}/`)) { toast("you were removed from that server", 3000); enterRoom(GLOBAL); } });
     renderRooms();
   });
-  enterRoom(GLOBAL); refreshListens();
+  enterRoom(GLOBAL);
 }
 
 /* first launch */
@@ -3617,13 +3631,64 @@ $("lkSz").value=L.size||100;$("lkSzV").textContent=L.size||100;$("lkRad").value=
 const lvl=x=>Math.floor(Math.sqrt((x||0)/40))+1,need=l=>40*l*l;let S=J(K("wc_st"),{}),Q;
 const svS=()=>W(K("wc_st"),S),ldQ=()=>{Q=J(K("wc_q"),{});if(Q.d!==today())Q={d:today(),p:{},c:{}}},svQ=()=>W(K("wc_q"),Q),prog=id=>{ldQ();Q.p[id]=(Q.p[id]||0)+1;svQ()};
 const QS=[["msg","send 10 messages",10,40,20],["dm","send 3 dm / group messages",3,30,15],["arc","play 3 arcade games",3,50,25],["poll","post a poll or trivia",1,40,20]];
-const AC=[["first","💬","first words",()=>me.messageCount>=1],["c100","🗣️","100 messages",()=>me.messageCount>=100],["c1k","📢","1000 messages",()=>me.messageCount>=1000],["l5","⭐","level 5",()=>lvl(me.xp)>=5],["l10","🌟","level 10",()=>lvl(me.xp)>=10],["s3","🔥","3 day streak",()=>me.streak>=3],["s7","🚀","7 day streak",()=>me.streak>=7],["rich","💰","10k coins",()=>me.coins>=1e4],["gm","🎮","played 10 games",()=>S.arc>=10],["q5","📜","5 quests done",()=>S.q>=5],["poll","📊","poll starter",()=>S.poll>=1],["tv","🧠","trivia winner",()=>S.tv>=1],["owl","🦉","night owl",()=>S.owl]];
-function chk(){if(!me)return;AC.forEach(([id,i,n,f])=>{if(!(me.ach||[]).includes(id)&&f()){me.ach=[...(me.ach||[]),id];update(ref(db,"profiles/"+me.name),{ach:me.ach}).catch(()=>{});localStorage.setItem(PKEY,JSON.stringify(me));toast(`${i} achievement: ${n}`,3500)}})}
+const A=(id,i,n,how,cat,cur,goal)=>[id,i,n,()=>cur()>=goal,how,cat,cur,goal],mc=()=>me.messageCount||0,st=k=>()=>S[k]||0,lv=()=>lvl(me.xp),sk=()=>me.streak||0;
+const ACAT=["chatting","levels & streaks","coins","games & quests","profile"];
+/* [id, emoji, name, earned?(), how to earn, category, current progress(), goal] */
+const AC=[
+A("first","💬","first words","send your first message in any room.","chatting",mc,1),
+A("c100","🗣️","100 messages","send 100 messages (rooms, dms and groups all count).","chatting",mc,100),
+A("c500","🎙️","500 messages","send 500 messages.","chatting",mc,500),
+A("c1k","📢","1000 messages","send 1,000 messages.","chatting",mc,1000),
+A("c5k","🌋","5000 messages","send 5,000 messages. you really like talking.","chatting",mc,5000),
+A("owl","🦉","night owl","send a message between 2:00 and 4:59 am (your local time).","chatting",st("owl"),1),
+A("early","🐦","early bird","send a message between 5:00 and 7:59 am (your local time).","chatting",st("early"),1),
+A("l5","⭐","level 5","reach level 5. xp comes from chatting, the daily login, quests, games and polls.","levels & streaks",lv,5),
+A("l10","🌟","level 10","reach level 10.","levels & streaks",lv,10),
+A("l20","💫","level 20","reach level 20.","levels & streaks",lv,20),
+A("s3","🔥","3 day streak","open wolfchat 3 days in a row.","levels & streaks",sk,3),
+A("s7","🚀","7 day streak","open wolfchat 7 days in a row.","levels & streaks",sk,7),
+A("s14","⚡","14 day streak","open wolfchat 14 days in a row.","levels & streaks",sk,14),
+A("s30","👑","30 day streak","open wolfchat 30 days in a row. missing a day resets it.","levels & streaks",sk,30),
+A("rich","💰","10k coins","hold 10,000 coins at once.","coins",()=>me.coins||0,1e4),
+A("rich100","💎","100k coins","hold 100,000 coins at once.","coins",()=>me.coins||0,1e5),
+A("gm","🎮","played 10 games","finish 10 arcade games from settings › games.","games & quests",st("arc"),10),
+A("gm50","🕹️","played 50 games","finish 50 arcade games.","games & quests",st("arc"),50),
+A("q5","📜","5 quests done","claim 5 daily quests in the 🏆 hub.","games & quests",st("q"),5),
+A("q25","🗂️","25 quests done","claim 25 daily quests.","games & quests",st("q"),25),
+A("poll","📊","poll starter","post a poll with /poll.","games & quests",st("poll"),1),
+A("poll5","🗳️","poll regular","post 5 polls.","games & quests",st("poll"),5),
+A("tv","🧠","trivia winner","be the first to answer a /trivia question correctly.","games & quests",st("tv"),1),
+A("tv5","🎓","trivia champ","win 5 trivia rounds.","games & quests",st("tv"),5),
+A("dress","🎨","dressed up","give your profile a picture, a banner and a bio.","profile",()=>[me.pfp,me.banner,me.bio].filter(Boolean).length,3),
+A("bdg3","🏅","badge collector","add 3 badges to your profile (settings › custom).","profile",()=>(me.badges||[]).length,3),
+A("song3","🎼","in the spotlight","add 3 songs to your song spotlight.","profile",()=>(me.songs||[]).length,3)
+];
+function chk(){if(!me)return;me.achT=me.achT||{};let n=0;AC.forEach(([id,i,nm,f])=>{if(!(me.ach||[]).includes(id)&&f()){me.ach=[...(me.ach||[]),id];me.achT[id]=Date.now();n=1;toast(`${i} achievement: ${nm}`,3500)}});if(n){update(ref(db,"profiles/"+me.name),{ach:me.ach,achT:me.achT}).catch(()=>{});localStorage.setItem(PKEY,JSON.stringify(me));try{if($("tab-achv").classList.contains("active"))drawAch()}catch{}}}
+window.__wcChk=chk;
 function gain(x){const a=lvl(me.xp);me.xp=(me.xp||0)+x;localStorage.setItem(PKEY,JSON.stringify(me));set(ref(db,`profiles/${me.name}/xp`),me.xp).catch(()=>{});if(lvl(me.xp)>a){toast(`level up! you're level ${lvl(me.xp)} 🎉`,3500);__confetti()}paintUbar();chk()}
 async function daily(){const d=today();if(me.lastDay===d)return;const y=new Date(Date.now()-864e5).toISOString().slice(0,10);me.streak=me.lastDay===y?(me.streak||0)+1:1;me.lastDay=d;const c=25*Math.min(me.streak,10);__setCoins(me.coins+c);await pushProfile();gain(10);toast(`🔥 day ${me.streak} streak! +${c} coins`,4500)}
 const iv=setInterval(()=>{if(me&&started){clearInterval(iv);daily().catch(()=>{})}},1500);
 const _pu=paintUbar;paintUbar=function(){_pu();if(me)$("ubSt").textContent+=" · lvl "+lvl(me.xp)};
-const _rp=renderPTabs;renderPTabs=function(){_rp();if(pTab!=="activity"||!pCtx)return;const p=pCtx.name===me.name?me:pCtx.p,d=mk("div","rev",`<b>level ${lvl(p.xp)}</b> · 🔥 ${p.streak||0} day streak<br>${(p.ach||[]).map(id=>AC.find(a=>a[0]===id)?.[1]).filter(Boolean).join(" ")||"no achievements yet"}`);$("pBody").prepend(d);tw(d)};
+const _rp=renderPTabs;renderPTabs=function(){_rp();if(pCtx&&pTab==="ach")return drawPAch();if(pTab!=="activity"||!pCtx)return;const p=pCtx.name===me.name?me:pCtx.p,d=mk("div","rev",`<b>level ${lvl(p.xp)}</b> · 🔥 ${p.streak||0} day streak<br>${(p.ach||[]).map(id=>AC.find(a=>a[0]===id)?.[1]).filter(Boolean).join(" ")||"no achievements yet"}`);$("pBody").prepend(d);tw(d)};
+const fmtT=t=>new Date(t).toLocaleString([],{year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const accard=(a,got,t)=>{const [,i,n,,how,,cur,goal]=a,c=cur(),p=Math.min(1,c/goal);
+  const sub=got?`<small title="${t?esc(fmtT(t)):""}">${t?"earned "+esc(fmtT(t)):"earned earlier (the date wasn't recorded)"}</small>`:(goal>1?`<small>${Math.min(c,goal).toLocaleString()} / ${goal.toLocaleString()}</small><div class="apb"><i style="width:${p*100}%"></i></div>`:`<small>not yet</small>`);
+  return mk("div","ach "+(got?"done":"lock"),`<div class="ai">${i}</div><div class="at"><b>${esc(n)}</b><small>${esc(how)}</small>${sub}</div>`)};
+function drawAch(){const b=$("achBody");if(!b||!me)return;b.replaceChildren();const have=new Set(me.ach||[]),T=me.achT||{},n=AC.filter(a=>have.has(a[0])).length;
+  b.append(mk("div","achh",`<h3 style="margin:0">achievements</h3><span>${n} / ${AC.length} earned</span>`));
+  const bar=mk("div","apb",`<i style="width:${n/AC.length*100}%"></i>`);bar.style.cssText="height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden";b.append(bar);
+  b.append(mk("div","box","achievements are checked whenever you gain xp (sending messages, daily login, games, quests…) and when you save your profile. earned ones show up on your profile in the achievements tab, with the date you got them."));
+  ACAT.forEach(cat=>{const l=AC.filter(a=>a[5]===cat);if(!l.length)return;b.append(mk("div","achcat",`<b>${esc(cat)}</b> · ${l.filter(a=>have.has(a[0])).length}/${l.length}`));
+    l.slice().sort((x,y)=>(have.has(y[0])-have.has(x[0]))||((T[x[0]]||0)-(T[y[0]]||0))).forEach(a=>b.append(accard(a,have.has(a[0]),+T[a[0]]||0)))});
+  tw(b)}
+document.querySelector(".tabs").addEventListener("click",e=>{const t=e.target.closest(".tab");if(t&&t.dataset.tab==="achv")drawAch()});
+function drawPAch(){const c=pCtx,self=c.name===me.name,p=self?me:c.p,body=$("pBody"),T=p.achT||{};body.replaceChildren();
+  const rows=(p.ach||[]).map(id=>AC.find(a=>a[0]===id)).filter(Boolean).map(a=>[a,+T[a[0]]||0]).sort((x,y)=>(y[1]||0)-(x[1]||0));
+  body.append(mk("div","achh",`<b>${rows.length} of ${AC.length} earned</b>`));
+  if(!rows.length)body.append(mk("div","",`<span style="opacity:.6">${self?"no achievements yet. see settings › achievements for how to earn them.":"no achievements yet."}</span>`));
+  rows.forEach(([a,t])=>body.append(accard(a,true,t)));
+  if(self&&rows.length)body.append(mk("div","",`<small style="opacity:.55">the full list and how to earn the rest is in settings › achievements.</small>`));
+  tw(body)}
 
 /* ---- arcade ---- */
 const GM={snake:["🐍 snake","pts",1],reaction:["⚡ reaction","ms",0],typing:["⌨️ typing","wpm",1],memory:["🧠 memory","moves",0]};
@@ -3699,7 +3764,7 @@ function openHub(t){stop();ldQ();hub.classList.add("on");$("hbT").replaceChildre
       if(GM[cat]){try{rows=Object.entries((await get(ref(db,"scores/"+cat))).val()||{}).map(([n,v])=>[n,v.s])}catch{o.textContent='can\'t load (add a firebase rule for "scores")';return}rows.sort((a,b)=>GM[cat][2]?b[1]-a[1]:a[1]-b[1])}
       else{const f={level:p=>p.xp||0,messages:p=>p.messageCount||0,streak:p=>p.streak||0};rows=Object.entries(profiles).map(([n,p])=>[n,f[cat](n===me.name?me:p)]).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1])}
       o.replaceChildren(...rows.slice(0,10).map(([n,v],i)=>mk("div","frow",`<span>${["🥇","🥈","🥉"][i]||i+1+"."} ${esc(profiles[n]?.displayName||n)}</span><b>${cat==="level"?"lvl "+lvl(v):v}</b>`)));if(!rows.length)o.textContent="nobody yet, be the first!";tw(o)};sel.onchange=run;run()}
-  else{const g=mk("div","bdgs");AC.forEach(([id,i,n])=>g.append(mk("div",(me.ach||[]).includes(id)?"":"lock",`${i} ${n}`)));b.append(g);tw(b)}}
+  else{const g=mk("div","bdgs");AC.forEach(([id,i,n,,how])=>{const d=mk("div",(me.ach||[]).includes(id)?"":"lock",`${i} ${n}`);d.title=how;g.append(d)});b.append(g);tw(b)}}
 /* ---- games tab (settings): every arcade game + the embeds live here, permanently ----
    Nothing is probed, filtered or hidden: all games stay listed in the tab at all times. */
 const EMBEDS=[
@@ -3783,7 +3848,7 @@ const _s=send;send=function(){const t=msg.value.trim(),m=/^\/(\w+)\s*(.*)$/s.exe
   if(c==="hub"||c==="level"){local();return openHub("you")}
   if(c==="poll"){const p=a.split("|").map(s=>s.trim()).filter(Boolean);if(p.length<3||p.length>7){toast("usage: /poll best pet? | dogs | cats",3500);return}local();post({text:"📊 "+p[0].slice(0,150),poll:{o:p.slice(1).map(s=>s.slice(0,60))}});return bumpPoll()}
   if(c==="trivia"){local();return trivia()}
-  _s();if(t&&!m){prog("msg");if(room.dm||room.group)prog("dm");const h=new Date().getHours();if(h>1&&h<5){S.owl=1;svS()}gain(2)}};
+  _s();if(t&&!m){prog("msg");if(room.dm||room.group)prog("dm");const h=new Date().getHours();if(h>1&&h<5){S.owl=1;svS()}else if(h>=5&&h<8){S.early=1;svS()}gain(2)}};
 $("send").onclick=send;
 }
 /* ===== mp3 player ===== */
@@ -3828,8 +3893,11 @@ async function delTrack(id){if(!confirm("delete this song from your library?"))r
 /* ---- playback ---- */
 function paint(){const x=cur&&T.get(cur);$("mpT").textContent=x?x.title:"nothing playing";$("mpA").textContent=x?.artist||"";$("mpAl").textContent=x?.album||"";$("mpCov").src=x?.cu||NO;
   $("mpPlay").textContent=au.paused?"▶":"⏸";hb.textContent=au.paused?"♪":"⏸";hb.title=x?x.title+(x.artist?" — "+x.artist:""):"mp3 player (settings > music)";
-  setAct("mus",x&&!au.paused?{n:x.title,d:x.artist}:null);
+  setAct("mus",x&&!au.paused?{n:x.title,d:x.artist,c:x.th||""}:null);
+  if(x&&!au.paused&&x.th===undefined)thumb(x).then(t=>{if(t&&cur===x.id&&!au.paused)paint()});
   if("mediaSession"in navigator&&x){navigator.mediaSession.metadata=new MediaMetadata({title:x.title,artist:x.artist,album:x.album,artwork:x.cu?[{src:x.cu}]:[]});}}
+function thumb(x){if(x.th!==undefined)return Promise.resolve(x.th);if(!x.cu){x.th="";return Promise.resolve("")}
+  return new Promise(res=>{const i=new Image();i.onload=()=>{try{const c=document.createElement("canvas");c.width=c.height=96;const s=Math.min(i.width,i.height);c.getContext("2d").drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,96,96);x.th=c.toDataURL("image/jpeg",.7)}catch{x.th=""}res(x.th)};i.onerror=()=>{x.th="";res("")};i.src=x.cu})}
 function play(id){const x=T.get(id);if(!x)return;cur=id;au.src=x.url;au.play().catch(()=>{});paint();drawList()}
 function step(d){const q=view();if(!q.length)return;let i=q.indexOf(cur);if(P.shuf&&q.length>1){let j;do j=Math.floor(Math.random()*q.length);while(j===i);return play(q[j])}i+=d;if(i>=q.length){if(!P.loop)return;i=0}if(i<0)i=q.length-1;play(q[i])}
 const toggle=()=>{if(!cur){const q=view();return q.length?play(q[0]):toast("add music in settings > music",3000)}au.paused?au.play().catch(()=>{}):au.pause()};
