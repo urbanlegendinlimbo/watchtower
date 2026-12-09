@@ -981,8 +981,8 @@ function cleanProfile(d) {
     website: safeUrl(s("website", 200)), github: safeUrl(s("github", 200)),
     messageCount: +d.messageCount || 0,
     coins: d.coins === undefined ? 1000 : (Number.isFinite(+d.coins) ? Math.max(0, Math.floor(+d.coins)) : 0),
-    secret: s("secret", 64), xp: Math.max(0, Math.floor(+d.xp) || 0), streak: Math.max(0, Math.floor(+d.streak) || 0), lastDay: s("lastDay", 10), ach: Array.isArray(d.ach) ? d.ach.slice(0, 60).map(x => String(x).slice(0, 20)) : [],
-    achT: d.achT && typeof d.achT === "object" ? Object.fromEntries(Object.entries(d.achT).slice(0, 60).filter(([k, v]) => /^\w{1,20}$/.test(k) && Number.isFinite(+v) && +v > 0).map(([k, v]) => [k, +v])) : {},
+    secret: s("secret", 64), xp: Math.max(0, Math.floor(+d.xp) || 0), streak: Math.max(0, Math.floor(+d.streak) || 0), lastDay: s("lastDay", 10), ach: Array.isArray(d.ach) ? d.ach.slice(0, 150).map(x => String(x).slice(0, 20)) : [],
+    achT: d.achT && typeof d.achT === "object" ? Object.fromEntries(Object.entries(d.achT).slice(0, 150).filter(([k, v]) => /^\w{1,20}$/.test(k) && Number.isFinite(+v) && +v > 0).map(([k, v]) => [k, +v])) : {},
     location: s("location", 40), birthday: s("birthday", 10), interests: s("interests", 80), nameColor: hex(s("nameColor", 7)),
     bubColor: hex(s("bubColor", 7)), bubText: hex(s("bubText", 7)), bubImg: im("bubImg"), textColor: hex(s("textColor", 7)),
     ...(d.vape && typeof d.vape === "object" ? { vape: cleanVape(d.vape) } : {}),
@@ -1497,7 +1497,7 @@ function fill(el, key, m) {
   tw(acts); b.append(acts); paint(el);
 }
 
-const react = (key, h) => { const r = ref(db, `${room.path}/${key}/reactions/${h}/${me.name}`); msgs[key]?.reactions?.[h]?.[me.name] ? remove(r) : set(r, true); };
+const react = (key, h) => { const r = ref(db, `${room.path}/${key}/reactions/${h}/${me.name}`); msgs[key]?.reactions?.[h]?.[me.name] ? remove(r) : (set(r, true), window.__wcStat?.("react")); };
 const edit = (key, m) => editMsg(key, m);
 const pin = (key, m) => { const r = ref(db, `pins/${tkey()}/${key}`); pins[key] ? remove(r) : set(r, { name: m.name, text: plainT(m.text).slice(0, 80) }); };
 function quick(b, key) {
@@ -2108,7 +2108,7 @@ function renderPTabs() {
       ta.maxLength = 200; ta.placeholder = `review @${c.name}...`; ta.value = c.rv[me.name]?.text || "";
       b.onclick = async () => {
         const t = ta.value.trim().slice(0, 200); if (!t) return toast("write something first");
-        try { const o = { from: me.name, text: t, ts: Date.now() }; await set(ref(db, `reviews/${c.name}/${me.name}`), o); c.rv[me.name] = o; toast("review posted ✅"); renderPTabs(); }
+        try { const o = { from: me.name, text: t, ts: Date.now() }; const fresh = !c.rv[me.name]; await set(ref(db, `reviews/${c.name}/${me.name}`), o); c.rv[me.name] = o; if (fresh) window.__wcStat?.("rv"); toast("review posted ✅"); renderPTabs(); }
         catch { toast("couldn't post (check firebase rules)", 3000); }
       };
       body.append(ta, b);
@@ -3269,7 +3269,7 @@ window.__vapeStore = body => {
     b.onclick = () => {
       if (!own) {
         if (me.coins < it.price) return toast(`you need 🪙 ${nf(it.price - me.coins)} more`, 2500);
-        window.__setCoins(me.coins - it.price); s.own[kind] = [...s.own[kind], it.id]; if (kind === "v") s.bat[it.id] = it.cap;
+        window.__setCoins(me.coins - it.price); window.__wcStat?.("shop"); s.own[kind] = [...s.own[kind], it.id]; if (kind === "v") s.bat[it.id] = it.cap;
         toast(`bought ${it.name} ✅`, 2200);
       }
       s.eq[kind] = it.id; vSave(); paint();
@@ -3631,8 +3631,8 @@ $("lkSz").value=L.size||100;$("lkSzV").textContent=L.size||100;$("lkRad").value=
 const lvl=x=>Math.floor(Math.sqrt((x||0)/40))+1,need=l=>40*l*l;let S=J(K("wc_st"),{}),Q;
 const svS=()=>W(K("wc_st"),S),ldQ=()=>{Q=J(K("wc_q"),{});if(Q.d!==today())Q={d:today(),p:{},c:{}}},svQ=()=>W(K("wc_q"),Q),prog=id=>{ldQ();Q.p[id]=(Q.p[id]||0)+1;svQ()};
 const QS=[["msg","send 10 messages",10,40,20],["dm","send 3 dm / group messages",3,30,15],["arc","play 3 arcade games",3,50,25],["poll","post a poll or trivia",1,40,20]];
-const A=(id,i,n,how,cat,cur,goal)=>[id,i,n,()=>cur()>=goal,how,cat,cur,goal],mc=()=>me.messageCount||0,st=k=>()=>S[k]||0,lv=()=>lvl(me.xp),sk=()=>me.streak||0;
-const ACAT=["chatting","levels & streaks","coins","games & quests","profile"];
+const A=(id,i,n,how,cat,cur,goal,sec)=>[id,i,n,()=>cur()>=goal,how,cat,cur,goal,!!sec],mc=()=>me.messageCount||0,st=k=>()=>S[k]||0,lv=()=>lvl(me.xp),sk=()=>me.streak||0,fc=()=>typeof friends==="object"&&friends?Object.values(friends).filter(v=>v==="friend").length:0,dys=()=>{const t=Date.parse(me.joinDate);return t?Math.max(0,Math.floor((Date.now()-t)/864e5)):0};
+const ACAT=["chatting","social","levels & streaks","coins","games & quests","music","profile"];
 /* [id, emoji, name, earned?(), how to earn, category, current progress(), goal] */
 const AC=[
 A("first","💬","first words","send your first message in any room.","chatting",mc,1),
@@ -3661,17 +3661,60 @@ A("tv","🧠","trivia winner","be the first to answer a /trivia question correct
 A("tv5","🎓","trivia champ","win 5 trivia rounds.","games & quests",st("tv"),5),
 A("dress","🎨","dressed up","give your profile a picture, a banner and a bio.","profile",()=>[me.pfp,me.banner,me.bio].filter(Boolean).length,3),
 A("bdg3","🏅","badge collector","add 3 badges to your profile (settings › custom).","profile",()=>(me.badges||[]).length,3),
-A("song3","🎼","in the spotlight","add 3 songs to your song spotlight.","profile",()=>(me.songs||[]).length,3)
+A("song3","🎼","in the spotlight","add 3 songs to your song spotlight.","profile",()=>(me.songs||[]).length,3),
+A("c10k","🛸","10000 messages","send 10,000 messages. legend status.","chatting",mc,1e4),
+A("dm50","✉️","pen pal","send 50 messages in dms or group chats.","social",st("dmc"),50),
+A("dm500","📬","inbox regular","send 500 messages in dms or group chats.","social",st("dmc"),500),
+A("gif1","🎞️","gif reply","send a gif in any room.","chatting",st("gif"),1),
+A("gif25","👺","gif goblin","send 25 gifs.","chatting",st("gif"),25,1),
+A("long","📝","essay time","send one message that's 250+ characters long.","chatting",st("long"),1),
+A("ment1","🔔","tagged","mention someone with @name in a message.","social",st("ment"),1),
+A("ment25","🦋","social butterfly","mention people with @ in 25 messages.","social",st("ment"),25),
+A("link","🔗","sharing is caring","post a link in a message.","chatting",st("link"),1),
+A("caps","🔊","CAPS LOCK","send an all caps message (10+ letters).","chatting",st("caps"),1,1),
+A("mid","🌑","witching hour","send a message between midnight and 12:59 am.","chatting",st("mid"),1,1),
+A("wknd","🏖️","weekend warrior","send a message on a saturday or sunday.","chatting",st("wknd"),1),
+A("react1","👍","reaction time","react to a message with an emoji.","chatting",st("react"),1),
+A("react50","😂","reaction machine","react to 50 messages.","chatting",st("react"),50),
+A("fr1","🤝","first friend","become friends with someone.","social",fc,1),
+A("fr5","🎉","friend group","have 5 friends.","social",fc,5),
+A("fr10","🫂","squad","have 10 friends.","social",fc,10),
+A("rv1","✍️","critic","leave a review on someone's profile.","social",st("rv"),1),
+A("rv5","🎬","columnist","leave reviews on 5 profiles.","social",st("rv"),5),
+A("l30","🎗️","level 30","reach level 30.","levels & streaks",lv,30),
+A("l50","🏵️","level 50","reach level 50. wow.","levels & streaks",lv,50),
+A("s60","🌠","60 day streak","open wolfchat 60 days in a row.","levels & streaks",sk,60),
+A("s100","💯","100 day streak","open wolfchat 100 days in a row.","levels & streaks",sk,100),
+A("vet30","🏠","settling in","be a member for 30 days (counts from your member since date).","levels & streaks",dys,30),
+A("vet100","🪑","regular","be a member for 100 days.","levels & streaks",dys,100),
+A("vet365","🗿","og","be a member for a whole year.","levels & streaks",dys,365,1),
+A("rich1m","🏦","millionaire","hold 1,000,000 coins at once.","coins",()=>me.coins||0,1e6),
+A("shop1","🛍️","window shopper","buy something in the store.","coins",st("shop"),1),
+A("shop10","🧾","big spender","buy 10 things in the store.","coins",st("shop"),10),
+A("gm100","🎰","arcade regular","finish 100 arcade games.","games & quests",st("arc"),100),
+A("q50","🧭","50 quests done","claim 50 daily quests.","games & quests",st("q"),50),
+A("q100","🏔️","100 quests done","claim 100 daily quests.","games & quests",st("q"),100),
+A("perf1","✅","perfect day","claim all 4 daily quests in a single day.","games & quests",st("perf"),1),
+A("perf7","🌈","perfect week","have 7 perfect quest days (they don't need to be in a row).","games & quests",st("perf"),7),
+A("poll25","📮","pollster","post 25 polls.","games & quests",st("poll"),25),
+A("tv10","🧩","trivia whiz","win 10 trivia rounds.","games & quests",st("tv"),10),
+A("tv25","🏛️","trivia legend","win 25 trivia rounds.","games & quests",st("tv"),25),
+A("mp1","🎧","first track","play a song in the music player.","music",st("mp3"),1),
+A("mp25","🎶","music lover","play 25 songs in the music player.","music",st("mp3"),25),
+A("mp100","📻","jukebox","play 100 songs in the music player.","music",st("mp3"),100),
+A("bdg6","🎖️","badge hoarder","fill all 6 badge slots on your profile.","profile",()=>(me.badges||[]).length,6),
+A("web","🌐","linked up","add both a website and a github to your profile.","profile",()=>[me.website,me.github].filter(Boolean).length,2)
 ];
 function chk(){if(!me)return;me.achT=me.achT||{};let n=0;AC.forEach(([id,i,nm,f])=>{if(!(me.ach||[]).includes(id)&&f()){me.ach=[...(me.ach||[]),id];me.achT[id]=Date.now();n=1;toast(`${i} achievement: ${nm}`,3500)}});if(n){update(ref(db,"profiles/"+me.name),{ach:me.ach,achT:me.achT}).catch(()=>{});localStorage.setItem(PKEY,JSON.stringify(me));try{if($("tab-achv").classList.contains("active"))drawAch()}catch{}}}
-window.__wcChk=chk;
+window.__wcChk=chk;window.__wcStat=(k,n=1)=>{S[k]=(S[k]||0)+n;svS();chk()};setInterval(()=>{try{chk()}catch{}},30000);
 function gain(x){const a=lvl(me.xp);me.xp=(me.xp||0)+x;localStorage.setItem(PKEY,JSON.stringify(me));set(ref(db,`profiles/${me.name}/xp`),me.xp).catch(()=>{});if(lvl(me.xp)>a){toast(`level up! you're level ${lvl(me.xp)} 🎉`,3500);__confetti()}paintUbar();chk()}
 async function daily(){const d=today();if(me.lastDay===d)return;const y=new Date(Date.now()-864e5).toISOString().slice(0,10);me.streak=me.lastDay===y?(me.streak||0)+1:1;me.lastDay=d;const c=25*Math.min(me.streak,10);__setCoins(me.coins+c);await pushProfile();gain(10);toast(`🔥 day ${me.streak} streak! +${c} coins`,4500)}
 const iv=setInterval(()=>{if(me&&started){clearInterval(iv);daily().catch(()=>{})}},1500);
 const _pu=paintUbar;paintUbar=function(){_pu();if(me)$("ubSt").textContent+=" · lvl "+lvl(me.xp)};
 const _rp=renderPTabs;renderPTabs=function(){_rp();if(pCtx&&pTab==="ach")return drawPAch();if(pTab!=="activity"||!pCtx)return;const p=pCtx.name===me.name?me:pCtx.p,d=mk("div","rev",`<b>level ${lvl(p.xp)}</b> · 🔥 ${p.streak||0} day streak<br>${(p.ach||[]).map(id=>AC.find(a=>a[0]===id)?.[1]).filter(Boolean).join(" ")||"no achievements yet"}`);$("pBody").prepend(d);tw(d)};
 const fmtT=t=>new Date(t).toLocaleString([],{year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-const accard=(a,got,t)=>{const [,i,n,,how,,cur,goal]=a,c=cur(),p=Math.min(1,c/goal);
+const accard=(a,got,t)=>{const [,i,n,,how,,cur,goal,sec]=a,c=cur(),p=Math.min(1,c/goal);
+  if(!got&&sec)return mk("div","ach lock",`<div class="ai">❓</div><div class="at"><b>secret achievement</b><small>keep exploring wolfchat to find this one.</small></div>`);
   const sub=got?`<small title="${t?esc(fmtT(t)):""}">${t?"earned "+esc(fmtT(t)):"earned earlier (the date wasn't recorded)"}</small>`:(goal>1?`<small>${Math.min(c,goal).toLocaleString()} / ${goal.toLocaleString()}</small><div class="apb"><i style="width:${p*100}%"></i></div>`:`<small>not yet</small>`);
   return mk("div","ach "+(got?"done":"lock"),`<div class="ai">${i}</div><div class="at"><b>${esc(n)}</b><small>${esc(how)}</small>${sub}</div>`)};
 function drawAch(){const b=$("achBody");if(!b||!me)return;b.replaceChildren();const have=new Set(me.ach||[]),T=me.achT||{},n=AC.filter(a=>have.has(a[0])).length;
@@ -3757,14 +3800,14 @@ const hb=mk("button");hb.textContent="🏆";hb.title="hub: quests, ranks, badges
 const TABSH=[["you","you"],["ranks","ranks"],["badges","badges"]];
 function openHub(t){stop();ldQ();hub.classList.add("on");$("hbT").replaceChildren(...TABSH.map(([k,l])=>{const b=mk("button",k===t?"on":"",l);b.onclick=()=>openHub(k);return b}));const b=$("hbB");b.replaceChildren();
   if(t==="you"){const x=me.xp||0,l=lvl(x);b.innerHTML=`<div>level <b>${l}</b> · ${x} xp · 🔥 ${me.streak||0} day streak (log in daily for bonus coins)</div><div class="bar"><i style="width:${Math.min(100,(x-need(l-1))/(need(l)-need(l-1))*100)}%"></i></div><h3 style="margin:14px 0 6px">daily quests</h3>`;
-    QS.forEach(([id,tx,g,c,xp])=>{const p=Math.min(Q.p[id]||0,g),r=mk("div","frow",`<span>${tx} (${p}/${g}) · 🪙${c} +${xp}xp</span>`);if(Q.c[id])r.append(mk("small","","✅"));else if(p>=g){const k=mk("button","","claim");k.onclick=()=>{Q.c[id]=1;svQ();__setCoins(me.coins+c);S.q=(S.q||0)+1;svS();gain(xp);openHub("you")};r.append(k)}b.append(r)});
+    QS.forEach(([id,tx,g,c,xp])=>{const p=Math.min(Q.p[id]||0,g),r=mk("div","frow",`<span>${tx} (${p}/${g}) · 🪙${c} +${xp}xp</span>`);if(Q.c[id])r.append(mk("small","","✅"));else if(p>=g){const k=mk("button","","claim");k.onclick=()=>{Q.c[id]=1;svQ();__setCoins(me.coins+c);S.q=(S.q||0)+1;if(QS.every(q=>Q.c[q[0]]))S.perf=(S.perf||0)+1;svS();gain(xp);openHub("you")};r.append(k)}b.append(r)});
     b.append(mk("div","","<small style='opacity:.6'>tip: /poll, /trivia and the games tab all count for quests</small>"));}
   else if(t==="ranks"){const sel=mk("select"),o=mk("div");[["level","level"],["messages","messages"],["streak","streak"],...Object.entries(GM).map(([g,[n]])=>[g,n])].forEach(([v,n])=>{const x=mk("option","",n);x.value=v;sel.append(x)});b.append(sel,o);
     const run=async()=>{const cat=sel.value;o.textContent="loading...";let rows;
       if(GM[cat]){try{rows=Object.entries((await get(ref(db,"scores/"+cat))).val()||{}).map(([n,v])=>[n,v.s])}catch{o.textContent='can\'t load (add a firebase rule for "scores")';return}rows.sort((a,b)=>GM[cat][2]?b[1]-a[1]:a[1]-b[1])}
       else{const f={level:p=>p.xp||0,messages:p=>p.messageCount||0,streak:p=>p.streak||0};rows=Object.entries(profiles).map(([n,p])=>[n,f[cat](n===me.name?me:p)]).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1])}
       o.replaceChildren(...rows.slice(0,10).map(([n,v],i)=>mk("div","frow",`<span>${["🥇","🥈","🥉"][i]||i+1+"."} ${esc(profiles[n]?.displayName||n)}</span><b>${cat==="level"?"lvl "+lvl(v):v}</b>`)));if(!rows.length)o.textContent="nobody yet, be the first!";tw(o)};sel.onchange=run;run()}
-  else{const g=mk("div","bdgs");AC.forEach(([id,i,n,,how])=>{const d=mk("div",(me.ach||[]).includes(id)?"":"lock",`${i} ${n}`);d.title=how;g.append(d)});b.append(g);tw(b)}}
+  else{const g=mk("div","bdgs");AC.forEach(([id,i,n,,how,,,,sec])=>{const got=(me.ach||[]).includes(id),d=mk("div",got?"":"lock",got||!sec?`${i} ${n}`:"❓ secret");d.title=got||!sec?how:"secret achievement";g.append(d)});b.append(g);tw(b)}}
 /* ---- games tab (settings): every arcade game + the embeds live here, permanently ----
    Nothing is probed, filtered or hidden: all games stay listed in the tab at all times. */
 const EMBEDS=[
@@ -3848,7 +3891,7 @@ const _s=send;send=function(){const t=msg.value.trim(),m=/^\/(\w+)\s*(.*)$/s.exe
   if(c==="hub"||c==="level"){local();return openHub("you")}
   if(c==="poll"){const p=a.split("|").map(s=>s.trim()).filter(Boolean);if(p.length<3||p.length>7){toast("usage: /poll best pet? | dogs | cats",3500);return}local();post({text:"📊 "+p[0].slice(0,150),poll:{o:p.slice(1).map(s=>s.slice(0,60))}});return bumpPoll()}
   if(c==="trivia"){local();return trivia()}
-  _s();if(t&&!m){prog("msg");if(room.dm||room.group)prog("dm");const h=new Date().getHours();if(h>1&&h<5){S.owl=1;svS()}else if(h>=5&&h<8){S.early=1;svS()}gain(2)}};
+  _s();if(t&&!m){prog("msg");if(room.dm||room.group)prog("dm");const h=new Date().getHours();if(h>1&&h<5){S.owl=1}else if(h>=5&&h<8){S.early=1}if(h===0)S.mid=1;const dw=new Date().getDay();if(dw===0||dw===6)S.wknd=1;if(room.dm||room.group)S.dmc=(S.dmc||0)+1;if(/\[gif:/.test(t))S.gif=(S.gif||0)+1;else if(/https?:\/\/\S+/.test(t))S.link=1;if(t.length>=250)S.long=1;if(/(^|\s)@\w{2,}/.test(t))S.ment=(S.ment||0)+1;const LT=t.replace(/[^A-Za-z]/g,"");if(LT.length>=10&&LT===LT.toUpperCase())S.caps=1;svS();gain(2)}};
 $("send").onclick=send;
 }
 /* ===== mp3 player ===== */
@@ -3898,7 +3941,7 @@ function paint(){const x=cur&&T.get(cur);$("mpT").textContent=x?x.title:"nothing
   if("mediaSession"in navigator&&x){navigator.mediaSession.metadata=new MediaMetadata({title:x.title,artist:x.artist,album:x.album,artwork:x.cu?[{src:x.cu}]:[]});}}
 function thumb(x){if(x.th!==undefined)return Promise.resolve(x.th);if(!x.cu){x.th="";return Promise.resolve("")}
   return new Promise(res=>{const i=new Image();i.onload=()=>{try{const c=document.createElement("canvas");c.width=c.height=96;const s=Math.min(i.width,i.height);c.getContext("2d").drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,96,96);x.th=c.toDataURL("image/jpeg",.7)}catch{x.th=""}res(x.th)};i.onerror=()=>{x.th="";res("")};i.src=x.cu})}
-function play(id){const x=T.get(id);if(!x)return;cur=id;au.src=x.url;au.play().catch(()=>{});paint();drawList()}
+function play(id){const x=T.get(id);if(!x)return;if(cur!==id)window.__wcStat?.("mp3");cur=id;au.src=x.url;au.play().catch(()=>{});paint();drawList()}
 function step(d){const q=view();if(!q.length)return;let i=q.indexOf(cur);if(P.shuf&&q.length>1){let j;do j=Math.floor(Math.random()*q.length);while(j===i);return play(q[j])}i+=d;if(i>=q.length){if(!P.loop)return;i=0}if(i<0)i=q.length-1;play(q[i])}
 const toggle=()=>{if(!cur){const q=view();return q.length?play(q[0]):toast("add music in settings > music",3000)}au.paused?au.play().catch(()=>{}):au.pause()};
 function loop(){if(au.paused||!P.react){document.documentElement.style.setProperty("--lvl",0);raf=0;return}an.getByteFrequencyData(dat);let t=0;for(let i=0;i<12;i++)t+=dat[i];sm+=(t/12/255-sm)*.25;document.documentElement.style.setProperty("--lvl",sm.toFixed(3));raf=requestAnimationFrame(loop)}
