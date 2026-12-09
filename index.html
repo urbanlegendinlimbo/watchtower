@@ -435,6 +435,12 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
 .owner-control .owner-check{display:flex;align-items:center;gap:7px;margin:0}
 .owner-control .owner-check input{width:15px;height:15px;accent-color:var(--glow)}
 #ownerMoneyAction{flex:1;min-width:0;background:#000;color:var(--tx);border:2px solid var(--bd);padding:7px;font:11px inherit}
+/* admin panel */
+.adm-a{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:rgba(255,255,255,.04);font-size:11px;cursor:pointer}
+.adm-a:hover{background:rgba(255,255,255,.08)}.adm-a input{width:15px;height:15px;flex:none;accent-color:var(--glow)}.adm-a .adm-t{flex:none}.adm-a small{flex:1;min-width:140px;opacity:.6;font-size:9px;line-height:1.4}
+#admAch{max-height:340px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:var(--bd) transparent}
+#tab-admin .row input[type=text]{flex:1;min-width:0}#tab-admin .row button.adm-sm{flex:0 0 auto}
+#admLog div{padding:2px 0;border-bottom:1px solid color-mix(in srgb,var(--bd) 40%,transparent)}#admLog div:last-child{border:0}
 /* owner moderation console */
 .modgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0}
 .modstat{padding:10px;border:1px solid var(--bd);background:rgba(0,0,0,.3);border-radius:6px;font-size:11px}
@@ -509,8 +515,8 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
     <button class="tab" data-tab="updates">updates</button>
     <button class="tab" data-tab="account">account</button>
     <button class="tab" data-tab="protection" id="tabProt" hidden>protection</button>
-    <button class="tab" data-tab="moderation" id="tabMod" hidden>moderation</button>
     <button class="tab" data-tab="owner" id="tabOwner" hidden>owner</button>
+    <button class="tab" data-tab="admin" id="tabAdmin" hidden>admin</button>
   </nav><button id="closePanel" title="close (esc)">✕</button></div><div class="scont"><div class="ph"><b>settings</b></div>
 
   <section class="tc active" id="tab-music">
@@ -682,31 +688,6 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
     </details>
   </section>
 
-  <section class="tc" id="tab-moderation">
-    <h3>owner moderation center</h3>
-    <div class="box">Signed in as <b>wolf</b>. Client-side owner checks are not a security boundary; protect these database paths with Firebase rules and trusted server authorization.</div>
-    <div class="modgrid">
-      <div class="modstat"><b id="modReportCount">—</b>open reports</div>
-      <div class="modstat"><b id="modBanCount">—</b>active bans</div>
-      <div class="modstat"><b id="modTimeoutCount">—</b>active timeouts</div>
-      <div class="modstat"><b id="modWarnCount">—</b>warnings issued</div>
-    </div>
-    <h3 style="margin-top:18px">moderate a user</h3>
-    <label>username</label><input type="text" id="modTarget" maxlength="20" placeholder="username">
-    <label>reason</label><input type="text" id="modReason" maxlength="240" placeholder="reason for action">
-    <div class="row"><button id="modWarn">warn</button><button id="modTimeout10">timeout 10m</button><button id="modTimeout60">timeout 1h</button></div>
-    <div class="row"><button id="modTimeout24">timeout 24h</button><button id="modBan">ban</button><button id="modUnban">unban</button></div>
-    <button class="wide" id="modClearTimeout">clear timeout</button>
-    <div class="box" id="modActionStatus">moderation actions are ready.</div>
-    <h3 style="margin-top:20px">submit a report</h3>
-    <label>reported username</label><input type="text" id="reportTarget" maxlength="20" placeholder="username">
-    <label>what happened?</label><textarea id="reportReason" maxlength="1000" placeholder="include the room and a brief explanation"></textarea>
-    <button class="wide" id="reportSubmit">submit report</button>
-    <h3 style="margin-top:20px">report queue</h3><div id="modReports" class="box">loading reports…</div>
-    <h3 style="margin-top:20px">active restrictions</h3><div id="modUsers" class="box">loading restrictions…</div>
-    <h3 style="margin-top:20px">moderation audit log</h3><div id="modAudit" class="box">loading audit log…</div>
-  </section>
-
   <section class="tc" id="tab-owner">
     <h3>🐺 owner control room</h3>
     <div class="box">Owner tools for <b>wolf</b>. Settings are stored in Firebase under <code>ownerSettings/gameplay</code>. Client-side username checks only hide the controls; Firebase Security Rules must verify your authenticated owner UID before allowing writes.</div>
@@ -722,6 +703,81 @@ select{width:100%;padding:8px;background:#000;color:var(--tx);border:2px solid v
     <div class="box" id="ownerSettingsStatus">loading owner settings…</div>
     <h3 style="margin-top:20px">owner notes</h3>
     <div class="box">Coin changes require permission to write the target profile's coin field. Casino odds override applies to solo gambling commands that use the shared payout handler; it does not change player-vs-player tables. Never rely on this tab as a security boundary—enforce owner permissions, bans, economy writes, and game settings in Firebase Rules or trusted server code.</div>
+  </section>
+
+  <section class="tc" id="tab-admin">
+    <h3>🛠️ admin panel</h3>
+    <div class="row" id="admSwitch"><button id="admSwAcc" class="on">accounts</button><button id="admSwMod">moderation <span id="admModBadge"></span></button></div>
+    <div id="admPaneAcc">
+    <div class="box">for <b>wolf</b> and the 🔖 tagged accounts. in <b>accounts</b> you can change any account's xp / level, streak, coins, message count, badges, member-since date and unlocked achievements. changes are sent to that account and applied by their own client, live if they're online or the next time they open wolfchat. they get an "an admin updated your account" notice.</div>
+    <label>target account</label>
+    <div class="row"><input id="admTarget" type="text" list="admList" maxlength="20" placeholder="username" autocomplete="off" spellcheck="false"><datalist id="admList"></datalist><button id="admLoad" class="adm-sm">load</button></div>
+    <div class="box" id="admInfo" hidden></div>
+    <div id="admEdit" hidden>
+      <h3 style="margin-top:20px">stats</h3>
+      <div class="owner-grid">
+        <div class="owner-control"><label for="admLvl">level</label><input id="admLvl" type="number" min="1" max="1000" step="1"><small>fills in xp for the start of that level (level = floor(√(xp/40)) + 1)</small></div>
+        <div class="owner-control"><label for="admXp">xp</label><input id="admXp" type="number" min="0" step="1"></div>
+        <div class="owner-control"><label for="admStreak">day streak</label><input id="admStreak" type="number" min="0" step="1"></div>
+        <div class="owner-control"><label for="admCoins">coins</label><input id="admCoins" type="number" min="0" step="1"><small>exact balance</small></div>
+        <div class="owner-control"><label for="admMsgs">messages sent</label><input id="admMsgs" type="number" min="0" step="1"></div>
+        <div class="owner-control"><label for="admJoin">member since</label><input id="admJoin" type="date"></div>
+        <div class="owner-control" style="grid-column:1/-1"><label for="admBadges">profile badges</label><input id="admBadges" type="text" maxlength="200" placeholder="🎮 gamer, 🐺 pack"><small>comma separated, up to 6</small></div>
+      </div>
+      <div class="row"><button id="admStats">apply stats</button><button id="admReset">reset form</button></div>
+      <h3 style="margin-top:20px">achievements</h3>
+      <div class="box">tick = unlocked. unticking an achievement also <b>locks</b> it (🚫) so the automatic check doesn't give it straight back. ticking it unlocks it and removes the lock. achievements that aren't locked still auto-earn as normal, so raising someone's level can unlock their level achievements.</div>
+      <div class="row"><button id="admAll">tick all</button><button id="admNone">untick all</button><button id="admUndo">undo</button><button id="admClearLocks">clear locks</button></div>
+      <div id="admAch"></div>
+      <div class="row"><button id="admAchApply">apply achievements</button></div>
+    </div>
+    <div class="box" id="admStatus">pick an account and press load.</div>
+    <h3 style="margin-top:20px">recent admin actions</h3>
+    <div class="box" id="admLog">loading…</div>
+    </div>
+    <div id="admPaneMod" hidden>
+    <div class="box">warn, time out and ban users, and work the report queue. every action is logged with the name of whoever did it. the owner account can't be moderated here.</div>
+    <div class="modgrid">
+      <div class="modstat"><b id="modReportCount">—</b>open reports</div>
+      <div class="modstat"><b id="modBanCount">—</b>active bans</div>
+      <div class="modstat"><b id="modTimeoutCount">—</b>active timeouts</div>
+      <div class="modstat"><b id="modWarnCount">—</b>warnings issued</div>
+    </div>
+    <h3 style="margin-top:18px">moderate a user</h3>
+    <label>username</label><input type="text" id="modTarget" list="admList" autocomplete="off" maxlength="20" placeholder="username">
+    <label>reason</label><input type="text" id="modReason" maxlength="240" placeholder="reason for action">
+    <div class="row"><button id="modWarn">warn</button><button id="modTimeout10">timeout 10m</button><button id="modTimeout60">timeout 1h</button></div>
+    <div class="row"><button id="modTimeout24">timeout 24h</button><button id="modBan">ban</button><button id="modUnban">unban</button></div>
+    <button class="wide" id="modClearTimeout">clear timeout</button>
+    <div class="box" id="modActionStatus">moderation actions are ready.</div>
+    <h3 style="margin-top:20px">submit a report</h3>
+    <label>reported username</label><input type="text" id="reportTarget" list="admList" autocomplete="off" maxlength="20" placeholder="username">
+    <label>what happened?</label><textarea id="reportReason" maxlength="1000" placeholder="include the room and a brief explanation"></textarea>
+    <button class="wide" id="reportSubmit">submit report</button>
+    <h3 style="margin-top:20px">report queue</h3><div id="modReports" class="box">loading reports…</div>
+    <h3 style="margin-top:20px">active restrictions</h3><div id="modUsers" class="box">loading restrictions…</div>
+    <h3 style="margin-top:20px">moderation audit log</h3><div id="modAudit" class="box">loading audit log…</div>
+    </div>
+    <details class="box"><summary>firebase rules needed (one time)</summary>
+      <pre>"adminPatch": {
+  "$name": {
+    ".read": "auth != null &amp;&amp; (root.child('uidMap').child(auth.uid).val() === $name || ADMIN)",
+    "block": { ".write": "auth != null &amp;&amp; ADMIN" },
+    "q": { "$id": { ".write": "auth != null &amp;&amp; (ADMIN || (root.child('uidMap').child(auth.uid).val() === $name &amp;&amp; !newData.exists()))" } }
+  }
+},
+"adminAudit": {
+  ".read": "auth != null &amp;&amp; ADMIN",
+  ".write": "auth != null &amp;&amp; ADMIN"
+}
+
+where ADMIN is:
+(root.child('uidMap').child(auth.uid).val() === 'wolf' ||
+ root.child('uidMap').child(auth.uid).val() === 'echidna' ||
+ root.child('uidMap').child(auth.uid).val() === 'navidson' ||
+ root.child('uidMap').child(auth.uid).val() === 'shirou')</pre>
+      for the <b>moderation</b> view: on the <code>moderation/bans</code>, <code>timeouts</code>, <code>warnings</code>, <code>audit</code> and <code>settings</code> paths (and reading <code>reports</code>), replace your wolf-only check with the same ADMIN check above. keep <code>reports</code> writable by any signed-in user so people can still report. the protection tab (site lock + chat protections) stays wolf only.<br><br>the target account can only <i>delete</i> patches (so it can clear them after applying), never create them. the optional instant update also writes <code>profiles/&lt;user&gt;</code>; if your profile rules don't let admins do that it just skips it and the patch does the work. the hidden tab is not a security boundary: these rules are. make sure your <code>uidMap</code> rule only lets a uid point at a name whose profile <code>key</code> is that uid, otherwise anyone could claim "wolf".
+    </details>
   </section>
 
   <section class="tc" id="tab-updates">
@@ -890,6 +946,9 @@ const messagesRef = ref(db, "messages");
 const messagesQuery = query(messagesRef, limitToLast(100));
 const OWNER = "wolf";
 const BOOKMARKED = ["echidna", "navidson", "shirou"];
+// admin panel access: the owner + every tagged (bookmarked) account
+const ADMINS = [OWNER, ...BOOKMARKED].map(x => String(x).trim().toLowerCase());
+const admIs = () => !!me && ADMINS.includes(String(me.name).trim().toLowerCase());
 
 const $ = id => document.getElementById(id);
 const tw = el => window.twemoji && twemoji.parse(el, { folder: "svg", ext: ".svg" });
@@ -2336,6 +2395,7 @@ async function start() {
   started = true;
   set(ref(db, "uidMap/" + auth.currentUser.uid), me.name).catch(() => {});
   pushProfile();
+  try { admWatch(); } catch {}
   onValue(ref(db, "profiles"), s => { profiles = s.val() || {}; document.querySelectorAll(".message").forEach(paint); });
   onValue(ref(db, `dmIndex/${me.name}`), s => {
     const v = s.val() || {}, first = !dmInit; dmInit = true;
@@ -3705,8 +3765,8 @@ A("mp100","📻","jukebox","play 100 songs in the music player.","music",st("mp3
 A("bdg6","🎖️","badge hoarder","fill all 6 badge slots on your profile.","profile",()=>(me.badges||[]).length,6),
 A("web","🌐","linked up","add both a website and a github to your profile.","profile",()=>[me.website,me.github].filter(Boolean).length,2)
 ];
-function chk(){if(!me)return;me.achT=me.achT||{};let n=0;AC.forEach(([id,i,nm,f])=>{if(!(me.ach||[]).includes(id)&&f()){me.ach=[...(me.ach||[]),id];me.achT[id]=Date.now();n=1;toast(`${i} achievement: ${nm}`,3500)}});if(n){update(ref(db,"profiles/"+me.name),{ach:me.ach,achT:me.achT}).catch(()=>{});localStorage.setItem(PKEY,JSON.stringify(me));try{if($("tab-achv").classList.contains("active"))drawAch()}catch{}}}
-window.__wcChk=chk;window.__wcStat=(k,n=1)=>{S[k]=(S[k]||0)+n;svS();chk()};setInterval(()=>{try{chk()}catch{}},30000);
+function chk(){if(!me)return;me.achT=me.achT||{};let n=0;AC.forEach(([id,i,nm,f])=>{if(!(me.ach||[]).includes(id)&&!(window.__admBlock&&window.__admBlock.has(id))&&f()){me.ach=[...(me.ach||[]),id];me.achT[id]=Date.now();n=1;toast(`${i} achievement: ${nm}`,3500)}});if(n){update(ref(db,"profiles/"+me.name),{ach:me.ach,achT:me.achT}).catch(()=>{});localStorage.setItem(PKEY,JSON.stringify(me));try{if($("tab-achv").classList.contains("active"))drawAch()}catch{}}}
+window.__wcChk=chk;window.__wcAC=AC;window.__wcACAT=ACAT;window.__wcDrawAch=drawAch;window.__wcStat=(k,n=1)=>{S[k]=(S[k]||0)+n;svS();chk()};setInterval(()=>{try{chk()}catch{}},30000);
 function gain(x){const a=lvl(me.xp);me.xp=(me.xp||0)+x;localStorage.setItem(PKEY,JSON.stringify(me));set(ref(db,`profiles/${me.name}/xp`),me.xp).catch(()=>{});if(lvl(me.xp)>a){toast(`level up! you're level ${lvl(me.xp)} 🎉`,3500);__confetti()}paintUbar();chk()}
 async function daily(){const d=today();if(me.lastDay===d)return;const y=new Date(Date.now()-864e5).toISOString().slice(0,10);me.streak=me.lastDay===y?(me.streak||0)+1:1;me.lastDay=d;const c=25*Math.min(me.streak,10);__setCoins(me.coins+c);await pushProfile();gain(10);toast(`🔥 day ${me.streak} streak! +${c} coins`,4500)}
 const iv=setInterval(()=>{if(me&&started){clearInterval(iv);daily().catch(()=>{})}},1500);
@@ -4546,7 +4606,7 @@ function maybePrompt() {
   try { if (sessionStorage.getItem("wc_lock_dismiss")) return; } catch {}
   L.prompted = true; setTimeout(() => showLock("setA", { cancel: true, note: "only you see this. everyone will need it to enter." }), 1200);
 }
-function lockOwner() { dnApply(); const o = !!me && me.name === OWNER; $("tabProt").hidden = !o; $("tabMod").hidden = !o; $("tabOwner").hidden = !o; if (o) { paintProt(); maybePrompt(); initOwnerConsole(); initOwnerSettings(); } }
+function lockOwner() { dnApply(); const o = !!me && me.name === OWNER, ad = admIs(); $("tabProt").hidden = !o; $("tabOwner").hidden = !o; $("tabAdmin").hidden = !ad; if (ad) { admInit(); initOwnerConsole(); } if (o) { paintProt(); maybePrompt(); initOwnerSettings(); } }
 function paintProt() {
   const c = L.cfg, on = !!(c && c.hash && !c.off); let t;
   if (L.rules) t = "⚠️ can't reach the lock settings. add the siteLock rule below in firebase.";
@@ -4573,13 +4633,13 @@ $("prReset").onclick = async () => {
    Browser-side owner checks are convenience only; secure Firebase rules/server code are required. */
 const MOD = { cfg:{slowSeconds:0,maxLength:2000,noLinks:false,noInvites:false,dupes:true,newUsers:false},
   reports:{},bans:{},timeouts:{},warnings:{},ready:false,lastSent:0,lastText:"" };
-const modOwner = () => !!me && me.name === OWNER;
+const modOwner = () => admIs();   // wolf + the tagged accounts
 const modRef = path => ref(db,"moderation/"+path);
-const modText = (id,v) => { const e=$(id); if(e)e.textContent=String(v??""); };
+const modText = (id,v) => { const e=$(id); if(e)e.textContent=String(v??""); if(id==="modReportCount"){const b=$("admModBadge");if(b)b.textContent=+v?"("+v+")":"";} };
 const modReason = () => ($("modReason").value||"").trim().slice(0,240)||"no reason supplied";
 function modLog(action,target,reason,extra={}) {
   if(!modOwner()) return Promise.reject(new Error("owner only"));
-  return push(modRef("audit"),{action,target,reason,by:OWNER,at:Date.now(),...extra});
+  return push(modRef("audit"),{action,target,reason,by:me.name,at:Date.now(),...extra});
 }
 async function modAction(action,minutes=0) {
   if(!modOwner()) return;
@@ -4590,11 +4650,11 @@ async function modAction(action,minutes=0) {
     const profile=await get(ref(db,"profiles/"+target));
     if(!profile.exists() && action!=="unban" && action!=="clear-timeout") throw new Error("user not found");
     const now=Date.now(), up={};
-    if(action==="warn") { const k=push(modRef("warnings/"+target)).key; up["moderation/warnings/"+target+"/"+k]={reason,by:OWNER,at:now}; }
-    if(action==="timeout") up["moderation/timeouts/"+target]={until:now+minutes*60000,minutes,reason,by:OWNER,at:now};
+    if(action==="warn") { const k=push(modRef("warnings/"+target)).key; up["moderation/warnings/"+target+"/"+k]={reason,by:me.name,at:now}; }
+    if(action==="timeout") up["moderation/timeouts/"+target]={until:now+minutes*60000,minutes,reason,by:me.name,at:now};
     if(action==="ban") {
       if(!confirm("Ban @"+target+"? Access denial must also be enforced by Firebase rules or trusted server code.")) return;
-      up["moderation/bans/"+target]={reason,by:OWNER,at:now};
+      up["moderation/bans/"+target]={reason,by:me.name,at:now};
     }
     if(action==="unban") up["moderation/bans/"+target]=null;
     if(action==="clear-timeout") up["moderation/timeouts/"+target]=null;
@@ -4612,7 +4672,7 @@ function renderModReports() {
     const title=document.createElement("b");title.textContent="@"+(r.target||"unknown")+" · "+(r.status||"open");
     const body=document.createElement("div");body.textContent=(r.reason||"")+" · reported by @"+(r.from||"unknown")+" · "+(r.room||"unknown room")+" · "+(r.at?new Date(r.at).toLocaleString():"");
     const close=document.createElement("button");close.textContent="close report";close.onclick=async()=>{
-      try{await update(modRef("reports/"+id),{status:"closed",closedBy:OWNER,closedAt:Date.now()});await modLog("close-report",r.target||"","report closed",{reportId:id});}
+      try{await update(modRef("reports/"+id),{status:"closed",closedBy:me.name,closedAt:Date.now()});await modLog("close-report",r.target||"","report closed",{reportId:id});}
       catch{toast("couldn't update report");}
     };
     const pick=document.createElement("button");pick.textContent="moderate user";pick.onclick=()=>{$("modTarget").value=r.target||"";$("modReason").value="reported: "+(r.reason||"").slice(0,180);$("modTarget").focus();};
@@ -4652,7 +4712,7 @@ function initOwnerConsole() {
     const cfg={slowSeconds:Math.max(0,Math.min(120,parseInt($("prSlow").value,10)||0)),
       maxLength:Math.max(100,Math.min(10000,parseInt($("prMaxLen").value,10)||2000)),
       noLinks:$("prNoLinks").checked,noInvites:$("prNoInvites").checked,dupes:$("prDupes").checked,
-      newUsers:$("prNewUsers").checked,updatedAt:Date.now(),by:OWNER};
+      newUsers:$("prNewUsers").checked,updatedAt:Date.now(),by:me.name};
     try{await set(modRef("settings"),cfg);MOD.cfg=cfg;paintGuardSettings();await modLog("update-chat-protections","all","updated global chat protections");toast("chat protections saved");}
     catch{toast("couldn't save protections · check Firebase rules",4000);}
   };
@@ -4688,6 +4748,192 @@ async function moderationSendCheck(text) {
     if(wait&&Date.now()-MOD.lastSent<wait){toast("slow mode · wait "+Math.ceil((wait-(Date.now()-MOD.lastSent))/1000)+"s");return false;}
     MOD.lastText=clean;MOD.lastSent=Date.now();return true;
   }catch{toast("couldn't verify chat permissions · message not sent",3500);return false;}
+}
+
+/* =====================================================================
+   admin panel (settings > admin): wolf + the tagged (bookmarked) accounts
+   edits go out as "patches" at adminPatch/<user>/q. the target's own client applies them,
+   so a stale local copy can't overwrite the change, then deletes them. a best-effort direct
+   write also updates profiles/<user> straight away. adminPatch/<user>/block lists the
+   achievements an admin locked, so the auto-earn check doesn't hand them straight back.
+   ===================================================================== */
+const ADM_LIM = { xp: 1e8, streak: 1e5, coins: 1e15, messageCount: 1e9 };
+const admLvl = x => Math.floor(Math.sqrt((x || 0) / 40)) + 1;        // same curve as lvl()
+const admXpFor = l => 40 * (l - 1) * (l - 1);                        // first xp of level l
+const admName = s => String(s || "").trim().toLowerCase();
+const admInt = (v, max) => { if (v === "" || v == null) return null; const n = Math.floor(+v); return Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : null; };
+const admIds = v => (Array.isArray(v) ? v : Object.values(v || {})).map(String).filter(i => /^\w{1,20}$/.test(i)).slice(0, 150);
+const admKey = () => "wc_adm_" + ACTIVE;
+const admSelf = t => admName(t) === admName(me && me.name);
+const admP = t => admSelf(t) ? me : profiles[t];
+window.__admBlock = new Set();
+
+/* ---- target side: sanitise + apply a patch to my own account ---- */
+function admClean(x) {
+  const o = {}; if (!x || typeof x !== "object") return o;
+  ["xp", "streak", "coins", "messageCount"].forEach(k => { const v = admInt(x[k], ADM_LIM[k]); if (v != null) o[k] = v; });
+  if (typeof x.joinDate === "string" && !isNaN(Date.parse(x.joinDate))) o.joinDate = x.joinDate.slice(0, 40);
+  if (x.badges !== undefined) o.badges = (Array.isArray(x.badges) ? x.badges : Object.values(x.badges || {})).map(b => String(b).slice(0, 32)).slice(0, 6);
+  if (x.ach && typeof x.ach === "object") { o.give = admIds(x.ach.add); o.take = admIds(x.ach.del); }
+  return o;
+}
+async function admApply(p) {
+  const c = admClean(p);
+  ["xp", "streak", "messageCount", "joinDate", "badges"].forEach(k => { if (c[k] !== undefined) me[k] = c[k]; });
+  if ((c.give && c.give.length) || (c.take && c.take.length)) {
+    const have = new Set(me.ach || []), T = { ...(me.achT || {}) };
+    (c.give || []).forEach(i => { have.add(i); T[i] = T[i] || Date.now(); });
+    (c.take || []).forEach(i => { have.delete(i); delete T[i]; });
+    me.ach = [...have].slice(0, 150); me.achT = T;
+  }
+  await pushProfile();
+  if (c.coins !== undefined) window.__setCoins(c.coins);
+  try { hydrate(); } catch {}
+  try { window.__wcChk(); window.__wcDrawAch(); } catch {}
+}
+function admWatch() {
+  if (admWatch.on) return; admWatch.on = true;
+  onValue(ref(db, `adminPatch/${me.name}`), async s => {
+    const v = s.val() || {};
+    window.__admBlock = new Set(admIds(v.block));
+    const last = localStorage.getItem(admKey()) || "";
+    const q = v.q || {}, todo = Object.keys(q).filter(k => k > last).sort();     // push ids sort oldest to newest
+    for (const k of todo) { try { localStorage.setItem(admKey(), k); } catch {} await admApply(q[k]); }
+    if (todo.length) toast("an admin updated your account", 4500);
+    Object.keys(q).forEach(k => remove(ref(db, `adminPatch/${me.name}/q/${k}`)).catch(() => {}));
+    try { window.__wcChk(); } catch {}
+  }, () => {});
+}
+
+/* ---- admin side: send a patch ---- */
+function admDirect(key, p) {        // what to also write onto profiles/<user> right now
+  const d = {}, c = admClean(p), cur = profiles[key] || {};
+  ["xp", "streak", "coins", "messageCount", "joinDate", "badges"].forEach(k => { if (c[k] !== undefined) d[k] = c[k]; });
+  if ((c.give && c.give.length) || (c.take && c.take.length)) {
+    const have = new Set(admIds(cur.ach)), T = { ...(cur.achT || {}) };
+    c.give.forEach(i => { have.add(i); T[i] = T[i] || Date.now(); }); c.take.forEach(i => { have.delete(i); delete T[i]; });
+    d.ach = [...have]; d.achT = T;
+  }
+  return d;
+}
+async function admSend(t, patch, block, note) {
+  const key = admSelf(t) ? me.name : t;
+  if (key === me.name) {
+    if (block) { window.__admBlock = new Set(block); set(ref(db, `adminPatch/${key}/block`), block.length ? block : null).catch(() => {}); }
+    await admApply(patch);
+  } else {
+    if (Object.keys(patch).length) await push(ref(db, `adminPatch/${key}/q`), { ...patch, by: me.name });
+    if (block) await set(ref(db, `adminPatch/${key}/block`), block.length ? block : null);
+    const d = admDirect(key, patch);
+    if (Object.keys(d).length) { try { await update(ref(db, "profiles/" + key), d); } catch {} }
+  }
+  try { await push(ref(db, "adminAudit"), { by: me.name, target: key, note: String(note).slice(0, 200), at: Date.now() }); } catch {}
+}
+
+/* ---- the panel ---- */
+let admT = "", admBlock = [], admHave = new Set(), admInited = false;
+const admSay = t => { $("admStatus").textContent = t; };
+const admInfoText = t => {
+  const p = admP(t); if (!p) return "profile not found";
+  const x = +p.xp || 0;
+  return `@${t} · level ${admLvl(x)} · ${x.toLocaleString()} xp · 🔥 ${+p.streak || 0} streak · 🪙 ${(+p.coins || 0).toLocaleString()} · ${(+p.messageCount || 0).toLocaleString()} messages · ${admIds(p.ach).length} achievements`;
+};
+function admDrawAch() {
+  const box = $("admAch"), AC = window.__wcAC || [], bl = new Set(admBlock); box.replaceChildren();
+  (window.__wcACAT || []).forEach(cat => {
+    const l = AC.filter(a => a[5] === cat); if (!l.length) return;
+    const h = document.createElement("div"); h.className = "achcat"; h.textContent = cat; box.append(h);
+    l.forEach(a => {
+      const [id, ico, nm, , how, , , , sec] = a, lab = document.createElement("label"); lab.className = "adm-a";
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.dataset.id = id; cb.checked = admHave.has(id); cb.dataset.was = cb.checked ? "1" : "";
+      const t = document.createElement("span"); t.className = "adm-t"; t.textContent = `${ico} ${nm}${sec ? " (secret)" : ""}`;
+      const s = document.createElement("small"); s.textContent = how + (bl.has(id) ? "  ·  🚫 locked: won't auto-earn" : "");
+      lab.append(cb, t, s); box.append(lab);
+    });
+  });
+  tw(box);
+}
+function admFill() {
+  const p = admP(admT) || {}, x = +p.xp || 0;
+  $("admLvl").value = admLvl(x); $("admXp").value = x; $("admStreak").value = +p.streak || 0; $("admCoins").value = +p.coins || 0;
+  $("admMsgs").value = +p.messageCount || 0; $("admJoin").value = String(p.joinDate || "").slice(0, 10);
+  $("admBadges").value = (Array.isArray(p.badges) ? p.badges : Object.values(p.badges || {})).join(", ");
+  admHave = new Set(admIds(p.ach)); admDrawAch();
+  $("admInfo").textContent = admInfoText(admT);
+}
+async function admLoad() {
+  const t = admName($("admTarget").value);
+  if (!/^[a-z0-9_-]{2,20}$/.test(t)) return toast("enter a valid username");
+  admSay("loading…");
+  let p = admP(t);
+  if (!p) { try { p = (await get(ref(db, "profiles/" + t))).val(); } catch {} if (p) profiles[t] = p; }
+  if (!p) { $("admEdit").hidden = true; $("admInfo").hidden = true; return admSay("that username doesn't exist"); }
+  admT = t;
+  if (admSelf(t)) admBlock = [...window.__admBlock];
+  else { try { admBlock = admIds((await get(ref(db, `adminPatch/${t}/block`))).val()); } catch { admBlock = []; } }
+  admFill(); $("admEdit").hidden = false; $("admInfo").hidden = false;
+  admSay(`editing @${t}. nothing is saved until you press an apply button.`);
+}
+function admOpen() {
+  const dl = $("admList"); dl.replaceChildren();
+  Object.keys(profiles).sort().slice(0, 500).forEach(n => { const o = document.createElement("option"); o.value = n; dl.append(o); });
+  if (admT && !$("admInfo").hidden) $("admInfo").textContent = admInfoText(admT);
+}
+async function admRun(fn) {
+  if (!admIs()) return toast("admins only");
+  if (!admT) return toast("load an account first");
+  try { await fn(); } catch (e) { admSay("couldn't save: " + ((e && e.message) || "check the adminPatch rules (settings > admin)")); toast("admin change failed · check firebase rules", 4000); }
+}
+function admInit() {
+  if (admInited) return; admInited = true;
+  const admShow = m => { $("admPaneAcc").hidden = m !== "acc"; $("admPaneMod").hidden = m !== "mod"; $("admSwAcc").classList.toggle("on", m === "acc"); $("admSwMod").classList.toggle("on", m === "mod"); };
+  $("admSwAcc").onclick = () => admShow("acc"); $("admSwMod").onclick = () => admShow("mod");
+  $("admLoad").onclick = admLoad;
+  $("admTarget").onkeydown = e => { if (e.key === "Enter") admLoad(); };
+  $("admLvl").oninput = () => { const l = admInt($("admLvl").value, 1000); if (l != null) $("admXp").value = admXpFor(Math.max(1, l)); };
+  $("admXp").oninput = () => { const x = admInt($("admXp").value, ADM_LIM.xp); if (x != null) $("admLvl").value = admLvl(x); };
+  $("admReset").onclick = () => { if (admT) { admFill(); admSay("form reset"); } };
+  const boxes = () => [...$("admAch").querySelectorAll("input[type=checkbox]")];
+  $("admAll").onclick = () => boxes().forEach(c => c.checked = true);
+  $("admNone").onclick = () => boxes().forEach(c => c.checked = false);
+  $("admUndo").onclick = () => boxes().forEach(c => c.checked = !!c.dataset.was);
+  $("admClearLocks").onclick = () => admRun(async () => {
+    if (!admBlock.length) return admSay("no locked achievements");
+    if (!confirm(`let @${admT} auto-earn every achievement again?`)) return;
+    await admSend(admT, {}, [], "cleared achievement locks"); admBlock = []; admDrawAch(); admSay("locks cleared ✅");
+  });
+  $("admStats").onclick = () => admRun(async () => {
+    const p = admP(admT) || {}, patch = {}, parts = [];
+    const num = (k, id, cur, label) => { const v = admInt($(id).value, ADM_LIM[k]); if (v != null && v !== cur) { patch[k] = v; parts.push(`${label} ${v.toLocaleString()}`); } };
+    num("xp", "admXp", +p.xp || 0, "xp"); num("streak", "admStreak", +p.streak || 0, "streak");
+    num("coins", "admCoins", +p.coins || 0, "coins"); num("messageCount", "admMsgs", +p.messageCount || 0, "messages");
+    if (patch.xp !== undefined) parts[parts.findIndex(x => x.startsWith("xp "))] = `level ${admLvl(patch.xp)} (${patch.xp.toLocaleString()} xp)`;
+    const j = $("admJoin").value; if (j && j !== String(p.joinDate || "").slice(0, 10)) { patch.joinDate = j + "T12:00:00.000Z"; parts.push("member since " + j); }
+    const bd = $("admBadges").value.split(",").map(x => x.trim().slice(0, 32)).filter(Boolean).slice(0, 6);
+    const curBd = (Array.isArray(p.badges) ? p.badges : Object.values(p.badges || {})).join(", ");
+    if (bd.join(", ") !== curBd) { patch.badges = bd; parts.push("badges"); }
+    if (!Object.keys(patch).length) return admSay("nothing changed");
+    await admSend(admT, patch, null, parts.join(", "));
+    admSay(`saved ✅ ${parts.join(", ")}. ` + (admSelf(admT) ? "applied to your account." : `@${admT} gets it live if they're online, otherwise next time they open wolfchat.`));
+    if (!admSelf(admT)) Object.assign(profiles[admT] = profiles[admT] || {}, admDirect(admT, patch));
+    admFill();
+  });
+  $("admAchApply").onclick = () => admRun(async () => {
+    const cbs = boxes(), add = cbs.filter(c => c.checked && !c.dataset.was).map(c => c.dataset.id), del = cbs.filter(c => !c.checked && c.dataset.was).map(c => c.dataset.id);
+    if (!add.length && !del.length) return admSay("no achievement changes");
+    const next = new Set(admBlock); del.forEach(i => next.add(i)); add.forEach(i => next.delete(i));
+    const patch = { ach: {} }; if (add.length) patch.ach.add = add; if (del.length) patch.ach.del = del;
+    await admSend(admT, patch, [...next], `achievements ${add.length ? "+" + add.length : ""}${add.length && del.length ? " " : ""}${del.length ? "-" + del.length : ""}`);
+    admBlock = [...next]; add.forEach(i => admHave.add(i)); del.forEach(i => admHave.delete(i)); admDrawAch();
+    admSay(`saved ✅ ${add.length} unlocked, ${del.length} locked. ` + (admSelf(admT) ? "applied to your account." : `@${admT} gets it live if they're online, otherwise next time they open wolfchat.`));
+  });
+  document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b && b.dataset.tab === "admin") admOpen(); });
+  setInterval(() => { try { if ($("tab-admin").classList.contains("active") && admT && !$("admInfo").hidden) $("admInfo").textContent = admInfoText(admT); } catch {} }, 3000);
+  onValue(query(ref(db, "adminAudit"), limitToLast(20)), s => {
+    const rows = Object.values(s.val() || {}).sort((a, b) => (b.at || 0) - (a.at || 0)), box = $("admLog"); box.replaceChildren();
+    if (!rows.length) { box.textContent = "nothing yet."; return; }
+    rows.forEach(r => { const d = document.createElement("div"); d.textContent = `${new Date(r.at || 0).toLocaleString()} · ${r.by} → @${r.target} · ${r.note || ""}`; box.append(d); });
+  }, () => { $("admLog").textContent = "can't read the log (add the adminAudit rule under \"firebase rules needed\" below)."; });
 }
 
 lockInit();
